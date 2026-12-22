@@ -7,7 +7,7 @@ const root = new URL('../', import.meta.url)
 
 // Edit the words here. README.md repeats them in the image's alt text.
 const NAME = 'fathoni.tr'
-const ABOUT = ['I build small interactive things', 'for the web, and sometimes robots.', 'Based in Indonesia.']
+const ABOUT = ['I build small interactive things for', 'the web, game, n sometimes robots.', 'Based in Indonesia.']
 
 // Natural Earth 110m land (public domain), one character per 2 degrees.
 const LAND = readFileSync(new URL('land.txt', import.meta.url), 'utf8').trim().split(/\r?\n/)

@@ -1,1 +1,1 @@
-<img src="assets/hero.svg" width="100%" alt="fathoni.tr. I build small interactive things for the web, and sometimes robots. Based in Indonesia. A red daruma hops over dotted hills while a dotted globe turns behind it.">
+<img src="assets/hero.svg" width="100%" alt="fathoni.tr. I build small interactive things for the web, game, n sometimes robots. Based in Indonesia. A red daruma hops over dotted hills while a dotted globe turns behind it.">
