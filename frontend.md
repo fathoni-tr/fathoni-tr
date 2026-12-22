@@ -159,7 +159,7 @@ Urutan halaman portofolio: Hero, Proyek, Tentang, Kontak. Setiap proyek mendapat
 
 ### Wajib
 
-- `prefers-reduced-motion: reduce` menghentikan semua gerak dan menampilkan **satu frame terpilih** yang tetap menjelaskan adegannya.
+- `prefers-reduced-motion: reduce` menghentikan semua gerak dan menampilkan **satu frame terpilih** yang tetap menjelaskan adegannya. **Pengecualian: panel README** selalu bergerak atas permintaan pemilik (`calm: false` di `scripts/build.mjs`).
 - Di web, sediakan tombol jeda untuk adegan yang berjalan lebih dari 5 detik.
 - Hentikan canvas saat keluar layar (`IntersectionObserver`) atau tab tidak aktif.
 
@@ -217,7 +217,7 @@ Jangan membuat satu elemen DOM per titik. Di SVG, satu baris titik adalah satu g
 - [ ] Semua titik berada di grid, di setiap frame
 - [ ] Cahaya dari kiri atas
 - [ ] Sambungan loop tidak terlihat
-- [ ] Versi reduced-motion masih bercerita
+- [ ] Versi reduced-motion masih bercerita (kecuali panel README)
 - [ ] Terbaca pada lebar 360 px
 - [ ] `alt`, atau `<title>` dan `<desc>`, terisi
 - [ ] Tidak ada `--dot` atau `--red` untuk teks
