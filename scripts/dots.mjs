@@ -116,11 +116,13 @@ export function sprite(rows, pal) {
   return Object.entries(by).map(([c, d]) => `<path fill="${pal[c]}" d="${d}"/>`).join('')
 }
 
-export function doc({ w, h, pitch = 12, title, desc, css, body, over = '' }) {
+// calm: false keeps the scene moving even when the visitor asks for reduced motion.
+export function doc({ w, h, pitch = 12, title, desc, css, body, over = '', calm = true }) {
+  const still = calm ? '@media (prefers-reduced-motion:reduce){*{animation:none!important}.still{visibility:visible}}' : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w * pitch} ${h * pitch}" role="img" aria-labelledby="t d">` +
     `<title id="t">${title}</title><desc id="d">${desc}</desc>` +
     `<style>.s,.l,.b,.r{fill:none;stroke:${C.dot};stroke-linecap:round;stroke-dasharray:0 1;stroke-width:.56}.s{stroke-width:.28}.b{stroke:${C.paper};stroke-width:.66}.r{stroke:${C.red};stroke-width:.72}` +
-    `.f{visibility:hidden}${css}@media (prefers-reduced-motion:reduce){*{animation:none!important}.still{visibility:visible}}</style>` +
+    `.f{visibility:hidden}${css}${still}</style>` +
     `<rect width="100%" height="100%" fill="${C.bg}"/>` +
     `<g transform="translate(${pitch / 2} ${pitch / 2}) scale(${pitch})">${body}</g>${over}</svg>\n`
 }

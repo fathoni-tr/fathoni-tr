@@ -249,7 +249,7 @@ function hero() {
   over += `<g transform="translate(${870 - 26 * 6} ${472 - 52 * 6}) scale(6)" shape-rendering="crispEdges">${m.body}</g>`
 
   const svg = doc({
-    w: W, h: H, css, body, over,
+    w: W, h: H, css, body, over, calm: false,
     title: NAME,
     desc: ABOUT.join(' ') + ' A red daruma hops over dotted hills, somersaults, and always lands upright, while a dotted globe turns behind it.',
   })

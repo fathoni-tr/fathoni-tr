@@ -39,7 +39,7 @@ Tentukan dulu satu kata kerja dan satu benda merah yang mengalaminya. Mesinnya d
 | `flip(items, tick, still)` | Sama, tetapi dari deretan potongan SVG |
 | `scroll(tile, axis, cells, secs, dir)` | Latar yang bergeser satu sel per langkah |
 | `sprite(rows, palette)` | Pixel solid dari baris teks |
-| `doc({...})` | Membungkus jadi SVG, termasuk `title`, `desc`, dan reduced-motion |
+| `doc({...})` | Membungkus jadi SVG, termasuk `title`, `desc`, dan reduced-motion. `calm: false` membuatnya selalu bergerak, hanya untuk panel README |
 
 ## Membuat halaman web
 
@@ -52,7 +52,7 @@ Tentukan dulu satu kata kerja dan satu benda merah yang mengalaminya. Mesinnya d
 
 Render ke gambar pada beberapa titik waktu, termasuk frame pertama dan terakhir, lalu lihat langsung. Kemudian jalankan daftar di frontend.md bagian 10.
 
-Kalau animasi tampak diam, cek setting reduced-motion di komputer sebelum menganggapnya bug. Di Windows: Settings, Accessibility, Visual effects, Animation effects.
+Panel README selalu bergerak. Kalau adegan lain tampak diam, cek setting reduced-motion di komputer sebelum menganggapnya bug. Windows 10: Settings, Ease of Access, Display, Show animations in Windows. Windows 11: Settings, Accessibility, Visual effects, Animation effects.
 
 ## Kesalahan yang sering terjadi
 
