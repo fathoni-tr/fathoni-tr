@@ -1,0 +1,11 @@
+{
+  "name": "fathoni-tr",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "opentype.js": "^2.0.2"
+  }
+}

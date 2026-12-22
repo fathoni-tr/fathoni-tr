@@ -1,0 +1,16 @@
+node_modules/
+.tmp/
+
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*recovery*code*
+*adminsdk*.json
+*service-account*.json
+credentials.json
+secrets.json
+*.token
