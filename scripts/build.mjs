@@ -121,12 +121,14 @@ function turned(rows, deg, squash) {
   return { out, gap }
 }
 
-// One forward hop, repeated forever. Everything is tied to the road, which moves one cell
+// Five forward hops, then a higher one with a somersault, repeated without a pause. Everything is tied to the road, which moves one cell
 // (two sprite pixels) every STEP seconds. While the daruma touches the ground it is carried
 // back with the road, never sliding on it; in the air it makes up that distance.
 const STEP = 0.06
 const LAND_POSES = [[-6, 3], [-4, 5], [0, 5], [4, 3], [8, 1], [10, 0]]
-const AIR = 18, HEIGHT = 15
+// Air frames must be even, so every landing starts together with a road step.
+const HOP = { air: 18, height: 15, spin: 0 }, FLIP = { air: 30, height: 25, spin: 360 }
+const ROUTINE = [HOP, HOP, HOP, HOP, HOP, FLIP]
 function mascot() {
   const rows = daruma()
   const defs = new Map()
@@ -138,7 +140,7 @@ function mascot() {
     }
     return defs.get(id)
   }
-  const ground = LAND_POSES.length, total = ground + AIR
+  const ground = LAND_POSES.length
   // Dust kicked up on landing. It belongs to the road, so it drifts back at road speed.
   const rand = rng(77)
   const dust = range(12, (i) => ({ side: i % 2 ? 1 : -1, v: 0.3 + rand() * 0.8, up: 0.7 + rand() * 0.9, life: 7 + rand() * 7, big: rand() < 0.35 ? 2 : 1 }))
@@ -151,20 +153,21 @@ function mascot() {
     }
     return d ? `<path fill="${C.paper}" d="${d}"/>` : ''
   }
-  const frames = range(total, (i) => {
+  const frames = ROUTINE.flatMap(({ air, height, spin }) => range(ground + air, (i) => {
     let deg, squash = 0, x, lift = 0
     if (i < ground) {
       ;[deg, squash] = LAND_POSES[i]
       x = 3 - 2 * Math.floor(i / 2)
     } else {
-      const t = (i - ground + 1) / (AIR + 1)
-      deg = Math.round((10 - 16 * t) / 2) * 2
-      lift = 4 * HEIGHT * t * (1 - t)
+      const t = (i - ground + 1) / (air + 1)
+      // The turn uses 24 degree steps to keep the number of drawn poses small.
+      deg = spin ? Math.round((10 + (spin - 16) * t) / 24) * 24 % 360 : Math.round((10 - 16 * t) / 2) * 2
+      lift = 4 * height * t * (1 - t)
       x = Math.round(-1 + 4 * t)
     }
     const p = pose(deg, squash)
     return `<use href="#${p.id}" x="${x}" y="${p.gap - Math.round(lift)}"/>${puff(i)}`
-  })
+  }))
   const f = flip(frames, STEP / 2)
   return { css: f.css, body: `<defs>${[...defs.values()].map((p) => `<g id="${p.id}">${p.svg}</g>`).join('')}</defs>${f.body}` }
 }
@@ -258,7 +261,7 @@ function hero() {
   const svg = doc({
     w: W, h: H, css, body, over, calm: false,
     title: NAME,
-    desc: ABOUT.join(' ') + ' A red daruma keeps hopping forward over dotted hills while a dotted globe turns behind it.',
+    desc: ABOUT.join(' ') + ' A red daruma keeps hopping forward over dotted hills, with a somersault every sixth hop, while a dotted globe turns behind it.',
   })
   mkdirSync(new URL('assets/', root), { recursive: true })
   writeFileSync(new URL('assets/hero.svg', root), svg)
