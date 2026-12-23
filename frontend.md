@@ -85,14 +85,15 @@ Dari belakang ke depan: bintang, globe, gunung, terasering, jalan, tulisan, mask
 
 ## 4. Maskot: daruma
 
-Daruma selalu bangkit lagi setelah jatuh. Itu juga cara geraknya.
+Daruma terus melompat maju dan selalu mendarat tegak.
 
 - Pixel solid 36x36, tepi tajam (`shape-rendering: crispEdges`), tanpa anti-alias.
 - Satu pixel sprite = 0.5 p, supaya lebih rapat dari titik grid dan terasa di depan.
 - Ciri wajib: badan bulat beralas datar, wajah putih, alis hitam tebal menukik ke tengah, lingkar mata emas, mulut melengkung ke bawah.
 - Tanpa tangan, kaki, atau aksesori. Kedua pupil terisi.
 - Saat berputar, sprite digambar ulang di grid pixelnya. Jangan memakai `rotate()`, tepinya akan miring.
-- Maskot tetap di tempatnya, dunianya yang bergeser.
+- Lompatannya terikat pada kecepatan jalan. Selama menyentuh tanah, daruma ikut terbawa mundur bersama jalan, jadi tidak pernah meluncur. Di udara ia mengejar jarak itu.
+- Mendarat: badan memendek dan melebar sedikit. Debu ikut bergeser dengan jalan.
 
 ---
 
@@ -145,11 +146,11 @@ Urutan halaman portofolio: Hero, Proyek, Tentang, Kontak. Setiap proyek mendapat
 | Gerak | Tempo |
 |---|---|
 | Globe berputar | 0.5 dtk per langkah 6 derajat, 30 dtk per putaran |
-| Gunung jauh | 1.2 dtk per sel |
-| Terasering | 0.36 dtk per sel |
-| Jalan | 0.1 dtk per sel |
+| Gunung jauh | 0.9 dtk per sel |
+| Terasering | 0.24 dtk per sel |
+| Jalan | 0.06 dtk per sel (`STEP`). Barisnya harus punya celah dan rumput, baris seragam terlihat diam |
 | Bintang berkedip | 0.25 dtk per frame, loop 10 dtk |
-| Daruma | 0.08 dtk per frame, loop 8 dtk: 5 lompatan, 1 salto, lalu bergoyang sampai tegak |
+| Daruma | 0.03 dtk per frame, satu lompatan 0.72 dtk = 12 sel jalan, diulang terus |
 | Adegan proyek | 0.1 sampai 0.125 dtk per frame, loop 5 sampai 16 dtk |
 | UI (hover, fokus) | 160 ms, `cubic-bezier(0.2, 0, 0, 1)`, hanya `opacity` dan `transform` |
 
