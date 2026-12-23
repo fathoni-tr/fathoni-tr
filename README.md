@@ -1,1 +1,1 @@
-<img src="assets/hero.svg" width="100%" alt="fathoni.tr. I build small interactive things for the web, game, n sometimes robots. A red daruma keeps hopping forward over dotted hills, with a somersault every sixth hop, while a dotted globe turns behind it.">
+<img src="assets/hero.svg" width="100%" alt="fathoni.tr. I build small interactive things for the web, game, n sometimes robots. A red daruma keeps hopping forward over dotted hills, with flips, turns, pauses and rolls in between, while a dotted globe turns behind it.">

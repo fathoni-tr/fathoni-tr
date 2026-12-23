@@ -17,7 +17,8 @@ Panelnya dibuat oleh [scripts/build.mjs](scripts/build.mjs) menjadi `assets/hero
 |---|---|
 | Nama dan penjelasan | `NAME` dan `ABOUT` di bagian atas file. Samakan juga `alt` di README.md |
 | Wajah daruma | `FACE`, separuh kiri saja, sisanya dicerminkan |
-| Gerakan daruma | `mascot()` |
+| Gerakan ekstra daruma | `EXTRAS`. Panjang tiap gerakan harus kelipatan `SLOT` frame, dimulai dengan mendarat di x = 3 |
+| Urutan acak gerakan | `SHUFFLE` (angka lain = urutan lain) dan `ROUNDS` |
 | Bintang, globe, bukit | `hero()` |
 
 ```sh
