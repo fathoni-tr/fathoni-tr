@@ -7,7 +7,7 @@ const root = new URL('../', import.meta.url)
 
 // Edit the words here. README.md repeats them in the image's alt text.
 const NAME = 'fathoni.tr'
-const ABOUT = ['I build small interactive things for', 'the web, game, n sometimes robots.', 'Based in Indonesia.']
+const ABOUT = ['I build small interactive things for', 'the web, game, n sometimes robots.']
 
 // Natural Earth 110m land (public domain), one character per 2 degrees.
 const LAND = readFileSync(new URL('land.txt', import.meta.url), 'utf8').trim().split(/\r?\n/)
@@ -99,11 +99,13 @@ function daruma() {
 
 // Turns the sprite and redraws it on its own pixel grid, so edges stay square.
 const S = 52
-function turned(rows, deg) {
+function turned(rows, deg, squash) {
   const c = Math.cos(deg * RAD), s = Math.sin(deg * RAD)
   const at = (x, y) => {
     const X = x - S / 2, Y = y - S / 2
-    return rows[Math.floor(c * Y - s * X + N / 2)]?.[Math.floor(c * X + s * Y + N / 2)] ?? '.'
+    // Squash: shorter by that many pixels, and half as much wider.
+    const u = (c * X + s * Y) / (1 + squash / N / 2), v = (c * Y - s * X) / (1 - squash / N)
+    return rows[Math.floor(v + N / 2)]?.[Math.floor(u + N / 2)] ?? '.'
   }
   const out = range(S, (y) => range(S, (x) => {
     const n = {}
@@ -119,50 +121,51 @@ function turned(rows, deg) {
   return { out, gap }
 }
 
-// Eight seconds: five hops, one somersault, then it rocks back upright.
-function mascot(tick) {
+// One forward hop, repeated forever. Everything is tied to the road, which moves one cell
+// (two sprite pixels) every STEP seconds. While the daruma touches the ground it is carried
+// back with the road, never sliding on it; in the air it makes up that distance.
+const STEP = 0.06
+const LAND_POSES = [[-6, 3], [-4, 5], [0, 5], [4, 3], [8, 1], [10, 0]]
+const AIR = 18, HEIGHT = 15
+function mascot() {
   const rows = daruma()
   const defs = new Map()
-  const pose = (deg) => {
-    deg = ((Math.round(deg) % 360) + 360) % 360
-    if (!defs.has(deg)) {
-      const { out, gap } = turned(rows, deg)
-      defs.set(deg, { id: 'd' + deg, gap, svg: sprite(out, PAL) })
+  const pose = (deg, squash) => {
+    const id = `d${deg}_${squash}`.replace('-', 'm')
+    if (!defs.has(id)) {
+      const { out, gap } = turned(rows, deg, squash)
+      defs.set(id, { id, gap, svg: sprite(out, PAL) })
     }
-    return defs.get(deg)
+    return defs.get(id)
   }
-  const frames = []
-  const puff = (age, n, seed) => {
-    const rand = rng(seed)
+  const ground = LAND_POSES.length, total = ground + AIR
+  // Dust kicked up on landing. It belongs to the road, so it drifts back at road speed.
+  const rand = rng(77)
+  const dust = range(12, (i) => ({ side: i % 2 ? 1 : -1, v: 0.3 + rand() * 0.8, up: 0.7 + rand() * 0.9, life: 7 + rand() * 7, big: rand() < 0.35 ? 2 : 1 }))
+  const puff = (age) => {
     let d = ''
-    for (let i = 0; i < n; i++) {
-      const side = i % 2 ? 1 : -1, v = 0.8 + rand() * 1.6, up = 0.8 + rand() * 1.5, big = rand() < 0.3 && age < 3 ? 2 : 1
-      const x = Math.round(S / 2 + side * (13 + v * age) - age * 1.2), y = Math.round(S - 1 - up * age + 0.22 * age * age)
-      if (y < S && age < 5 + rand() * 4) d += `M${x} ${y}h${big}v${big}h-${big}z`
+    for (const p of dust) {
+      const x = Math.round(S / 2 + 3 + p.side * (11 + p.v * age)) - 2 * Math.floor(age / 2)
+      const y = Math.round(S - 2 - p.up * age + 0.11 * age * age), n = age < 5 ? p.big : 1
+      if (age < p.life && y < S) d += `M${x} ${y}h${n}v${n}h-${n}z`
     }
     return d ? `<path fill="${C.paper}" d="${d}"/>` : ''
   }
-  const push = (deg, lift, fx = '') => {
-    const p = pose(deg)
-    frames.push(`<use href="#${p.id}" y="${p.gap - Math.round(lift)}"/>${fx}`)
-  }
-  for (let h = 0; h < 5; h++) {
-    const lean = h % 2 ? 8 : -8
-    for (let i = 0; i < 10; i++) {
-      const t = i / 10
-      push(i < 2 || i > 8 ? 0 : i < 4 || i > 6 ? lean / 2 : lean, 4 * 4.5 * t * (1 - t), i < 4 && h ? puff(i + 1, 4, 40 + h) : '')
+  const frames = range(total, (i) => {
+    let deg, squash = 0, x, lift = 0
+    if (i < ground) {
+      ;[deg, squash] = LAND_POSES[i]
+      x = 3 - 2 * Math.floor(i / 2)
+    } else {
+      const t = (i - ground + 1) / (AIR + 1)
+      deg = Math.round((10 - 16 * t) / 2) * 2
+      lift = 4 * HEIGHT * t * (1 - t)
+      x = Math.round(-1 + 4 * t)
     }
-  }
-  push(-8, 0)
-  push(-8, 0)
-  for (let i = 1; i < 21; i++) {
-    const t = i / 21
-    push(Math.min(360, Math.round((t * 1.04 * 360) / 20) * 20), 4 * 15 * t * (1 - t), i < 9 ? puff(i, 12, 77) : '')
-  }
-  const rock = [0, 8, 12, 8, 0, -8, -12, -8, 0, 4, 8, 4, 0, -4, -4, 0]
-  rock.forEach((deg, i) => push(deg, 0, i < 9 ? puff(i + 1, 16, 99) : ''))
-  while (frames.length < 100) push(0, 0)
-  const f = flip(frames, tick)
+    const p = pose(deg, squash)
+    return `<use href="#${p.id}" x="${x}" y="${p.gap - Math.round(lift)}"/>${puff(i)}`
+  })
+  const f = flip(frames, STEP / 2)
   return { css: f.css, body: `<defs>${[...defs.values()].map((p) => `<g id="${p.id}">${p.svg}</g>`).join('')}</defs>${f.body}` }
 }
 
@@ -216,7 +219,7 @@ function hero() {
     if (depth < 2) return lit ? 2 : 1
     return r2() < 0.75 - depth * 0.09 ? 1 : 0
   })
-  add(scroll(layer(far) + farG.svg(), 'x', W, 120))
+  add(scroll(layer(far) + farG.svg(), 'x', W, 90))
 
   // Middle: stepped rice terraces.
   const mid = range(W, (x) => 38 - 2 * Math.round(1.1 + 1.1 * Math.sin((x / W) * 4 * Math.PI) + 0.7 * Math.sin((x / W) * 10 * Math.PI + 2)))
@@ -226,24 +229,28 @@ function hero() {
     if (depth === 0) return 2
     return depth % 2 ? 0 : 1
   })
-  add(scroll(layer(mid) + midG.svg(), 'x', W, 36))
+  add(scroll(layer(mid) + midG.svg(), 'x', W, 24))
 
   // Road.
   const r3 = rng(5)
+  const tufts = [3, 17, 24, 41, 55, 62, 79, 92]
+  const gaps = [[8, 3], [21, 2], [33, 4], [47, 2], [58, 3], [71, 5], [84, 2], [95, 3]]
   const puddles = [[6, 41, 9], [27, 42, 14], [52, 41, 7], [70, 42, 11], [88, 41, 8]]
   const road = new Grid(W, H).each((x, y) => {
+    if (tufts.some((a) => (y === 38 && (x === a || x === a + 2)) || (y === 37 && x === a + 3))) return 1
     if (y < 39) return 0
-    if (y === 39) return 2
+    // Gaps in the top row show the speed; an unbroken row would look still.
+    if (y === 39) return gaps.some(([a, n]) => x >= a && x < a + n) ? 1 : 2
     if (puddles.some(([a, b, n]) => y === b && x >= a && x < a + n)) return 2
     return r3() < 0.02 ? 2 : 1
   })
-  add(scroll(layer(Array(W).fill(39)) + road.svg(), 'x', W, 10))
+  add(scroll(layer(Array(W).fill(39)) + road.svg(), 'x', W, W * STEP))
 
   const title = face('SourceSerif4Subhead-Semibold.ttf'), text = face('SourceSerif4-Regular.ttf')
-  let over = write(title, NAME, 58, 164, 134, '#f9faf6', -0.03)
-  ABOUT.forEach((line, i) => (over += write(text, line, 64, 218 + i * 38, 31, C.muted)))
+  let over = write(title, NAME, 58, 176, 134, '#f9faf6', -0.03)
+  ABOUT.forEach((line, i) => (over += write(text, line, 64, 232 + i * 38, 31, C.muted)))
 
-  const m = mascot(0.08)
+  const m = mascot()
   css += m.css
   // The sprite canvas is 52 pixels wide and stands on the road's top row.
   over += `<g transform="translate(${870 - 26 * 6} ${472 - 52 * 6}) scale(6)" shape-rendering="crispEdges">${m.body}</g>`
@@ -251,7 +258,7 @@ function hero() {
   const svg = doc({
     w: W, h: H, css, body, over, calm: false,
     title: NAME,
-    desc: ABOUT.join(' ') + ' A red daruma hops over dotted hills, somersaults, and always lands upright, while a dotted globe turns behind it.',
+    desc: ABOUT.join(' ') + ' A red daruma keeps hopping forward over dotted hills while a dotted globe turns behind it.',
   })
   mkdirSync(new URL('assets/', root), { recursive: true })
   writeFileSync(new URL('assets/hero.svg', root), svg)
