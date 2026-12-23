@@ -100,20 +100,46 @@ export function scroll(tile, axis, cells, secs, dir = -1) {
   }
 }
 
-// Solid pixel sprite. rows: strings, pal: char -> hex.
+// Solid pixel sprite. rows: strings, pal: char -> hex. Each colour becomes one traced outline.
 export function sprite(rows, pal) {
-  const by = {}
+  const at = (x, y) => rows[y]?.[x]
+  const edges = {}
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       const c = row[x]
       if (!pal[c]) continue
-      let n = 1
-      while (row[x + n] === c) n++
-      by[c] = (by[c] || '') + `M${x} ${y}h${n}v1h-${n}z`
-      x += n - 1
+      const e = (edges[c] ??= new Map())
+      const add = (a, b, p, q) => {
+        const k = a + ',' + b
+        if (!e.has(k)) e.set(k, [])
+        e.get(k).push([p, q])
+      }
+      if (at(x, y - 1) !== c) add(x, y, x + 1, y)
+      if (at(x + 1, y) !== c) add(x + 1, y, x + 1, y + 1)
+      if (at(x, y + 1) !== c) add(x + 1, y + 1, x, y + 1)
+      if (at(x - 1, y) !== c) add(x, y + 1, x, y)
     }
   })
-  return Object.entries(by).map(([c, d]) => `<path fill="${pal[c]}" d="${d}"/>`).join('')
+  return Object.entries(edges).map(([c, e]) => {
+    let path = ''
+    for (const [start, ends] of e)
+      while (ends.length) {
+        let [x, y] = start.split(',').map(Number), axis = '', len = 0
+        path += `M${x} ${y}`
+        for (let next = ends.pop(); next; next = e.get(x + ',' + y)?.pop()) {
+          const a = next[0] === x ? 'v' : 'h', n = next[0] - x + next[1] - y
+          if (a === axis) len += n
+          else {
+            if (axis) path += axis + len
+            axis = a
+            len = n
+          }
+          ;[x, y] = next
+        }
+        path += axis + len + 'z'
+      }
+    return `<path fill="${pal[c]}" d="${path}"/>`
+  }).join('')
 }
 
 // calm: false keeps the scene moving even when the visitor asks for reduced motion.
