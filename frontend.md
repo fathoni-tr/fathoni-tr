@@ -150,7 +150,7 @@ Urutan halaman portofolio: Hero, Proyek, Tentang, Kontak. Setiap proyek mendapat
 | Terasering | 0.24 dtk per sel |
 | Jalan | 0.06 dtk per sel (`STEP`). Barisnya harus punya celah dan rumput, baris seragam terlihat diam |
 | Bintang berkedip | 0.25 dtk per frame, loop 10 dtk |
-| Daruma | 0.03 dtk per frame, satu lompatan 0.72 dtk = 12 sel jalan, diulang terus |
+| Daruma | 0.03 dtk per frame, satu lompatan 0.72 dtk = 12 sel jalan. Lompatan ke-6 lebih tinggi dengan satu salto ke depan, 1.08 dtk = 18 sel. Diulang tanpa jeda |
 | Adegan proyek | 0.1 sampai 0.125 dtk per frame, loop 5 sampai 16 dtk |
 | UI (hover, fokus) | 160 ms, `cubic-bezier(0.2, 0, 0, 1)`, hanya `opacity` dan `transform` |
 
