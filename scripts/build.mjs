@@ -112,10 +112,11 @@ function facing(rows, yaw) {
       const dx = x - 17.5
       if (c === '.' || Math.abs(dx) > w - 1.2 || y < 1 || y > 34) return c
       const a = Math.asin(dx / w) - yaw * RAD, front = Math.cos(a) > 0
-      // Stay inside the outline, or its dark edge would smear across the body.
-      const reach = Math.max(-w + 2.5, Math.min(w - 2.5, w * Math.sin(a) * (front ? 1 : -1)))
-      const src = row[Math.round(17.5 + reach)]
       const red = -0.6 * (dx / 18) - 0.55 * ((y - 18) / 18) > -0.42 ? 'R' : 'r'
+      // Never sample the dark outline, or it would smear across the body.
+      const from = w * Math.sin(a) * (front ? 1 : -1)
+      if (Math.abs(from) > w - 2.5) return red
+      const src = row[Math.round(17.5 + from)]
       return !src || 'Rr.'.includes(src) || (!front && y < 24) ? red : src
     }).join('')
   })
