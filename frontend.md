@@ -150,7 +150,7 @@ Urutan halaman portofolio: Hero, Proyek, Tentang, Kontak. Setiap proyek mendapat
 | Terasering | 0.24 dtk per sel |
 | Jalan | 0.06 dtk per sel (`STEP`). Barisnya harus punya celah dan rumput, baris seragam terlihat diam |
 | Bintang berkedip | 0.25 dtk per frame, loop 10 dtk |
-| Daruma | 0.03 dtk per frame, satu lompatan 0.72 dtk = 12 sel jalan. Setiap 1 sampai 4 lompatan diselingi satu gerakan ekstra: salto depan, salto belakang, menoleh ke belakang, lompat tinggi, berhenti lalu mengejar, atau jatuh lalu bangkit. Urutannya diacak saat build, loop sekitar 57 dtk |
+| Daruma | 0.03 dtk per frame, satu lompatan 0.72 dtk = 12 sel jalan. Setiap 1 sampai 4 lompatan diselingi satu gerakan ekstra: salto depan, menoleh ke belakang, lompat tinggi, berhenti lalu mengejar, atau berguling maju. Semua putaran searah dengan jalannya (ke depan). Urutannya diacak saat build, loop sekitar 51 dtk |
 | Adegan proyek | 0.1 sampai 0.125 dtk per frame, loop 5 sampai 16 dtk |
 | UI (hover, fokus) | 160 ms, `cubic-bezier(0.2, 0, 0, 1)`, hanya `opacity` dan `transform` |
 
@@ -206,7 +206,7 @@ Jangan membuat satu elemen DOM per titik. Di SVG, satu baris titik adalah satu g
 
 ### Batas
 
-- Maksimal 350 KB untuk panel README, 100 KB untuk adegan kecil.
+- Maksimal 400 KB untuk panel README, 100 KB untuk adegan kecil.
 - Semua teks di dalam gambar juga ada di `alt`.
 - Tidak ada font luar di dalam SVG. Pakai outline.
 

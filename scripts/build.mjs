@@ -151,12 +151,12 @@ function turned(rows, deg, squash) {
 // in the air it makes up that distance. Every move starts with a landing at x = 3 and ends in
 // the air just before the next one, so moves can follow each other in any order.
 const STEP = 0.06
-// [lean, squash, face]
+// [lean, squash, face, distance moved forward over the road]
 const LANDING = [[-6, 3], [-4, 5], [0, 5], [4, 3], [8, 1], [10, 0]]
 const times = (n, pose) => Array(n).fill(pose)
 
 function hop({ ground = LANDING, air = 18, height = 15, spin = 0, from = 3, to = 3, yaw = [0, 0] } = {}) {
-  const x = (i) => from - 2 * Math.floor(i / 2)
+  const x = (i) => from - 2 * Math.floor(i / 2) + Math.round(ground[i][3] ?? 0)
   const turning = yaw[0] !== yaw[1]
   return [
     ...ground.map(([deg, squash, face = ''], i) => ({ deg, squash, face, yaw: yaw[0], x: x(i), lift: 0, age: i })),
@@ -178,22 +178,25 @@ const PAUSE = [
   [-6, 3], [-4, 5], [0, 3], [0, 0], ...times(5, [0, 0]), ...times(2, [0, 0, 'blink']), ...times(8, [0, 0, 'left']),
   ...times(2, [0, 0]), [0, 3], [0, 5], [0, 5], [4, 5], [4, 3], [8, 1], [10, 0],
 ]
-const FALL = [
-  [-6, 3], [-4, 5], [-6, 0], ...times(2, [-24, 0]), ...times(2, [-48, 0]), ...times(2, [-72, 0]), ...times(4, [-96, 0]),
-  [-72, 0], [-48, 0], [-24, 0], [0, 0], [10, 0], ...times(2, [24, 0]), [10, 0], [0, 0], [-6, 0], [-6, 0], [0, 5], [4, 5], [8, 1], [10, 0],
+// One full forward turn along the road. GIRTH is the distance the body covers in that turn, in
+// sprite pixels, so it rolls over the ground instead of spinning on the spot.
+const GIRTH = 113, ROLLING = 76
+const ROLL = [
+  [-6, 3], [-4, 5], [0, 5], [0, 3], ...times(8, [0, 0]), [0, 3], [0, 5], [0, 5], [4, 5], [8, 3], [10, 0],
+  ...range(ROLLING, (i) => [Math.round(((i + 1) / ROLLING) * 30) * 12, 0, '', (GIRTH * (i + 1)) / ROLLING]),
+  ...[...times(2, [12, 0]), ...times(3, [0, 0]), ...times(2, [0, 5]), [4, 5], [8, 1], [10, 0]].map(([d, s]) => [d, s, '', GIRTH]),
 ]
 const chase = hop({ from: -8 })
 const HOP = hop()
 const EXTRAS = {
   frontflip: hop({ air: 30, height: 25, spin: 360 }),
-  backflip: hop({ air: 30, height: 25, spin: -360 }),
   // Shows its back for one hop, then turns to the front again.
   turn: [...hop({ yaw: [0, 180] }), ...hop({ yaw: [180, 360] })],
   highjump: hop({ air: 30, height: 30 }),
   // Stops, drifts back with the road, looks around, then catches up.
   pause: [...hop({ ground: PAUSE, air: 20, height: 18, to: -8 }), ...chase],
-  // Falls on its back, rocks upright as daruma do, then catches up.
-  fall: [...hop({ ground: FALL, air: 20, height: 18, to: -8 }), ...chase],
+  // Drifts back, rolls forward along the road, then hops back into place.
+  roll: hop({ ground: ROLL, air: 16, height: 14 }),
 }
 
 // SVG images cannot run scripts, so the order is shuffled here. Change SHUFFLE for another order.
@@ -359,7 +362,7 @@ function hero() {
   const svg = doc({
     w: W, h: H, css, body, over, calm: false,
     title: NAME,
-    desc: ABOUT.join(' ') + ' A red daruma keeps hopping forward over dotted hills, with flips, turns, pauses and falls in between, while a dotted globe turns behind it.',
+    desc: ABOUT.join(' ') + ' A red daruma keeps hopping forward over dotted hills, with flips, turns, pauses and rolls in between, while a dotted globe turns behind it.',
   })
   mkdirSync(new URL('assets/', root), { recursive: true })
   writeFileSync(new URL('assets/hero.svg', root), svg)
