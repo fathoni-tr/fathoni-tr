@@ -268,10 +268,11 @@ const PAUSE = [
 ]
 // One full forward turn along the road. GIRTH is the distance the body covers in that turn, in
 // sprite pixels, so it rolls over the ground instead of spinning on the spot.
-const GIRTH = 113, ROLLING = 76
+// Each of the 30 poses lasts two frames and changes together with the road.
+const GIRTH = 113, ROLLING = 60
 const ROLL = [
-  [-6, 3], [-4, 5], [0, 5], [0, 3], ...times(8, [0, 0]), [0, 3], [0, 5], [0, 5], [4, 5], [8, 3], [10, 0],
-  ...range(ROLLING, (i) => [Math.round(((i + 1) / ROLLING) * 30) * 12, 0, '', (GIRTH * (i + 1)) / ROLLING]),
+  [-6, 3], [-4, 5], [0, 5], [0, 3], ...times(12, [0, 0]), [0, 3], [0, 5], [0, 5], [4, 5], [8, 3], [10, 0],
+  ...range(ROLLING, (i) => Math.floor(i / 2) + 1).map((n) => [n * 12, 0, '', (GIRTH * n) / 30]),
   ...[...times(2, [12, 0]), ...times(3, [0, 0]), ...times(2, [0, 5]), [4, 5], [8, 1], [10, 0]].map(([d, s]) => [d, s, '', GIRTH]),
 ]
 const chase = hop({ from: -8 })
@@ -340,15 +341,15 @@ const RARE = {
       const x = Math.round(0.56 * (i + 1) ** 2)
       return { x, deg: (i % 4) * 90, face: 'smear', fx: wind(x, i), stamp: [spray(0, i % 8, 1.7), x + 14] }
     }),
-    ...hold(8, () => ({ hide: true })),
+    // About a second of empty road before it comes back into view.
+    ...hold(32, () => ({ hide: true })),
     ...hop({ from: 74, ground: [...range(68, (i) => [0, 0, i > 36 && i < 40 ? 'blink' : '']), [0, 3], [0, 5], [4, 3], [10, 0]], air: 24, height: 18 }),
   ],
   // Spins forward, then sits dazed with crosses for eyes while the road carries it back.
   dizzy: [
-    ...hop({ air: 30, height: 18, yaw: [0, 720], to: 34 }),
-    ...withFx(hop({ from: 34, ground: [[-6, 3], [0, 5], ...times(66, [0, 0, 'dizzy']), [0, 5], [10, 0]], air: 26, height: 18, to: -14 }), (i, f) => (i > 1 && i < 68
+    ...hop({ air: 30, height: 18, yaw: [0, 720], to: 35 }),
+    ...withFx(hop({ from: 35, ground: [[-6, 3], [0, 5], ...times(52, [0, 0, 'dizzy']), [0, 5], [10, 0]], air: 28, height: 18 }), (i, f) => (i > 1 && i < 54
       ? { fx: bits([0, 1, 2].flatMap((k) => star(Math.round(f.x + 26 + 15 * Math.cos(i * 0.2 + k * 2.1)), Math.round(10 + 3 * Math.sin(i * 0.2 + k * 2.1)))), PAL.L) } : {})),
-    ...hop({ from: -14 }),
   ],
 }
 
