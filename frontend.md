@@ -169,7 +169,18 @@ Urutannya dikocok saat build. Titik mulainya dipilih `random()` di CSS setiap ga
 
 Browser tanpa `random()` memakai urutan tetap dari awal, dan emas baru muncul di loop ke-10.
 
-Setelah berganti warna, daruma melompat 6 sampai 8 kali (emas 10 kali), lalu berputar dua kali sambil warnanya beralih bertahap ke merah. Jangan mengganti warna dalam satu frame, dan jangan menutupinya dengan asap.
+Setelah berganti warna, daruma melompat 6 sampai 8 kali (emas 10 kali), lalu kembali merah dengan cara yang sesuai atributnya (`REVERT`):
+
+| Warna | Cara kembali merah |
+|---|---|
+| Biru | Kacamata berkilat, lalu garis cahaya menyapu dari atas ke bawah |
+| Pink | Menggeleng sampai warnanya luntur, kuping masuk ke kepala |
+| Ungu | Melesat keluar dari badan ungunya, hachimaki terbang |
+| Hijau | Bersembunyi di balik payung, lalu payung hilang jadi cahaya |
+| Ninja | Menggulung jadi bola dengan sedikit asap abu-abu |
+| Emas | Lapisan emas terkelupas dari bawah ke atas |
+
+Jangan mengganti warna tiba-tiba di depan mata, dan jangan menutupi daruma dengan asap putih.
 
 ### Aturan umum
 
