@@ -297,11 +297,6 @@ const star = (x, y, r = 2) => [[x - r, y, 2 * r + 1, 1], [x, y - r, 1, 2 * r + 1
 const ring = (x, y, r) => range(28, (i) => [x + 26 + r * Math.cos((i * Math.PI) / 14), y + r * 0.8 * Math.sin((i * Math.PI) / 14), 2, 2])
 const beam = (x, w) => bits([[x + 26 - w / 2, -4, w, 56], [x + 25 - w / 2, 12, w + 2, 32]])
 const wind = (x, i) => bits(range(5, (k) => [x - 8 - ((i * 5 + k * 11) % 24), 20 + k * 7, 10 + (k % 3) * 5, 1]))
-// Streaks around a body that spins on its upright axis.
-const swirl = (x, i, lift) => bits([0, 1, 2].flatMap((k) => {
-  const a = i * 0.7 + k * 2.1
-  return [[x + 26 + 20 * Math.cos(a) - 7, 22 + k * 10 + 3 * Math.sin(a) - lift, 14, 1], [x + 26 - 23 * Math.cos(a) - 3, 26 + k * 10 - lift, 6, 1]]
-}))
 // Streaks that circle the body and hug its round outline; the far side is hidden. Repeats every 9 frames.
 const gust = (i) => bits(range(12, (k) => {
   // Narrow and thin at the head and the foot, wide and two pixels thick at the belly.
@@ -361,13 +356,65 @@ const blinkAway = [
 const teleport = [...hop().slice(0, 3), ...hold(9, (i) => blinkAway[i])]
 // Two hops that let the road carry it back into place, with the ring of the arrival fading out.
 const settle = [...withFx(hop({ from: 24, to: 14 }), (i, f) => (i < 5 ? { fx: bits(ring(24, 34, 27 + i * 4).filter((_, k) => i < 2 || k % 2)) } : {})), ...hop({ from: 14 })]
-// Spins twice while the colour fades back to red. What it wears goes when its plain back faces the front.
-const unmask = (skin, wear) => withFx(hop({ air: 30, height: 20, yaw: [0, 720] }), (i, f) => ({
-  ...(i < 30 && { skin, mix: Math.max(0, i - 5) * 4 }),
-  wear: f.yaw > 150 || (wear === 'glasses' && f.yaw) ? undefined : wear === 'ninja' && f.yaw ? 'sash' : wear,
-  ...(i > 5 && { stamp: [swirl(f.x, i, f.lift), 0] }),
-}))
-const costume = (enter, skin, wear, hops = [...HOP, ...HOP, ...EXTRAS.highjump, ...HOP, ...EXTRAS.highjump]) => [...enter, ...looks([...settle, ...hops], skin, wear), ...unmask(skin, wear)]
+// Every colour goes back to red in its own way. All of these last 60 frames.
+const STAND = [[-6, 3], [-4, 5], [0, 5], [0, 3], ...times(26, [0, 0]), [0, 3], [0, 5], [4, 3], [10, 0]]
+const stand = (fn) => withFx(hop({ ground: STAND, air: 26, height: 18 }), fn)
+const clamp = (n) => Math.min(100, Math.max(0, n))
+const burst = (x, y, age) => bits([[-1, -1], [1, -1], [-1, 0.4], [1, 0.4], [0, -1.4]].flatMap(([dx, dy]) => star(Math.round(x + dx * (8 + age * 4)), Math.round(y + dy * (4 + age * 3)), age < 3 ? 2 : 1)), PAL.L)
+const disc = (r) => bits(range(2 * r + 1, (j) => {
+  const w = Math.floor(Math.sqrt(r * r + r * 0.6 - (j - r) ** 2))
+  return [-w, j - r, 2 * w + 1, 1]
+}), C.dot)
+const heart = bits([[-2, 0, 2, 1], [1, 0, 2, 1], [-3, 1, 7, 2], [-2, 3, 5, 1], [-1, 4, 3, 1], [0, 5]], '#ee66a6')
+const REVERT = {
+  // The glasses flash, then a line of light sweeps down and leaves red behind it.
+  blue: stand((i, f) => {
+    if (i < 13) return { skin: 'blue', wear: 'glasses', ...(i > 7 && { fx: bits(star(f.x + 34, 27, [2, 4, 7, 4, 2][i - 8])) }) }
+    const cut = 6 + (i - 13) * 2.6
+    return cut > 38 ? {} : { wipe: { from: cut, to: 60, skin: 'blue', wear: 'glasses' }, fx: bits([[f.x + 3, 8 + cut, 46, 2]]) }
+  }),
+  // Shakes its head like a cat: the colour comes off and the ears slip into the head.
+  pink: withFx(hop({ ground: [[-6, 3], [-4, 5], [0, 5], [4, 3], ...range(24, (i) => [Math.floor(i / 3) % 2 ? 6 : -6, 0]), [0, 0], [0, 0], [0, 3], [0, 5], [4, 3], [10, 0]], air: 26, height: 18 }), (i, f) => (i > 27 ? {} : {
+    skin: 'pink', mix: clamp((i - 6) * 5), wear: 'ears', tuck: Math.max(0, i - 15),
+    marks: [0, 1, 2].filter((k) => i > 6 + k * 5 && i < 19 + k * 5).map((k) => [heart, f.x + [2, 48, 12][k], 20 - (i - 6 - k * 5)]),
+  })),
+  // Shoots out of its purple shell, which fades while the wind takes the headband.
+  purple: [
+    ...looks(HOP.slice(0, 6), 'purple', 'band'), ...looks(hold(2, () => ({ deg: 10, x: -2 })), 'purple', 'band'),
+    ...hold(8, (i) => ({ x: Math.round(-2 + 26 * Math.min(1, (i + 1) / 5)), deg: i < 5 ? 10 : 0, ghosts: [[-2 - i, ['purple', 'purple', 'ghost1', 'ghost1', 'ghost2', 'ghost2', 'ghost3', 'ghost3'][i]]], fx: i < 6 ? wind(-2 + i * 4, i) : '' })),
+    ...hop({ from: 24, ground: [...times(16, [0, 0]), [0, 3], [0, 5], [4, 3], [10, 0]], air: 24, height: 18 }),
+  ].map((f, i) => (i < 8 || i > 21 ? f : { ...f, marks: [[bits([[0, 0, 5, 2], [4, i % 4 < 2 ? 1 : -1, 6, 2], [9, 0, 8, 2], [16, i % 4 < 2 ? -1 : 1, 5, 2]], PAL.L), 6 - (i - 8) * 5, 18 - Math.round(6 * Math.sin((i - 8) / 4))]] })),
+  // Tips the umbrella forward to hide behind it. It comes up red, and the umbrella turns into light.
+  green: stand((i, f) => ({
+    ...(i < 17 && { skin: 'green' }),
+    ...(i < 7 ? { wear: i < 4 ? 'closed' : 'open' } : i > 27 && i < 33 ? { wear: 'open', wearSkin: i > 29 ? 'flash' : '' } : {}),
+    ...(i > 6 && i < 28 && { parasol: i < 9 || i > 25 ? [0.35, 12] : i < 11 || i > 23 ? [0.7, 20] : [1, 28] }),
+    ...(i > 32 && i < 39 && { fx: burst(f.x + 26, 6, i - 33) }),
+  })),
+  // Rolls up in a little smoke and comes out red.
+  ninja: [
+    ...withFx(hop({ air: 30, height: 20 }), (i, f) => ({
+      ...(i < 25 && { skin: 'black', mix: clamp((i - 9) * 7) }),
+      ...(i < 6 ? { wear: 'ninja' } : i < 28 ? { deg: (i % 4) * 90, face: 'smear' } : { deg: 0 }),
+      marks: range(7, (k) => [i - 5 - k * 3, k]).filter(([age]) => age >= 0 && age < 12).map(([age, k]) => [disc([3, 5, 6, 5, 3, 1][Math.floor(age / 2)]), [8, 42, 22, 4, 46, 14, 34][k] - age, [44, 42, 46, 34, 32, 24, 40][k] - age]),
+    })),
+    ...HOP,
+  ],
+  // The gold peels off from the bottom up and flies away as sparks.
+  gold: stand((i, f) => {
+    const cut = 38 - (i - 9) * 1.9, x = f.x + (i > 5 && i < 29 ? (i % 4 < 2 ? 1 : -1) : 0), y = 8 + cut
+    if (i < 9) return { x, skin: 'gold' }
+    if (cut < 7) return i < 32 ? { x, fx: burst(x + 26, 8, i - 26) } : {}
+    return { x, wipe: { from: -20, to: cut, skin: 'gold' }, fx: bits([[x + 6, y, 40, 1], ...range(12, (k) => [x + 6 + ((k * 13) % 40), y - ((i * 2 + k * k * 5) % 22), k % 3 ? 1 : 2, k % 3 ? 1 : 2])], PAL.L) }
+  }),
+}
+// A paper umbrella seen from above, squashed as it tips over.
+const parasol = (h) => sprite(range(56, (y) => range(56, (x) => {
+  const dx = x - 27.5, dy = (y - 27.5) / h, r = Math.hypot(dx, dy), a = mod(Math.atan2(dy, dx) / RAD, 30) - 15
+  if (r > 25) return '.'
+  return r > 23 || r < 3 || Math.abs(r - 13) < 0.7 ? 'O' : Math.abs(r * Math.sin(a * RAD)) < 0.7 ? 'w' : 'W'
+}).join('')), SPRITE)
+const costume = (enter, skin, wear, hops = [...HOP, ...HOP, ...EXTRAS.highjump, ...HOP, ...EXTRAS.highjump]) => [...enter, ...looks([...settle, ...hops], skin, wear), ...REVERT[wear === 'ninja' ? wear : skin]]
 
 const dash = [...hop().slice(0, 3), ...hold(9, (i) => {
   const at = (k) => Math.round(3 + 21 * Math.min(1, Math.max(0, k) / 4))
@@ -386,15 +433,15 @@ const umbrella = [HOP, glide, glide, HOP, glide, HOP].flat().map((f) => ({ ...f,
 const shuriken = (i) => bits(i % 2 ? [[-3, 0, 7, 1], [0, -3, 1, 7], [-1, -1, 3, 3]] : [[-2, -2, 2, 2], [1, -2, 2, 2], [-2, 1, 2, 2], [1, 1, 2, 2], [-1, -1, 3, 3]])
 const thrower = withFx(HOP, (i, f) => (i < 8 ? {} : { stamp: [shuriken(i), f.x + 40 + (i - 8) * 6, 20] }))
 const ballFlip = EXTRAS.frontflip.map((f, i) => (i > 7 && i < 33 ? { ...f, deg: (i % 4) * 90, face: 'smear', bare: true } : { ...f, deg: i > 5 ? 0 : f.deg }))
-const ninja = costume(teleport, 'black', 'ninja', [...thrower, ...ballFlip, ...thrower, ...ballFlip, ...thrower]).map((f) => (f.bare ? { ...f, wear: undefined } : f))
+const ninjaMove = costume(teleport, 'black', 'ninja', [...thrower, ...ballFlip, ...thrower, ...ballFlip, ...thrower]).map((f) => (f.bare ? { ...f, wear: undefined } : f))
 
 // A mikan drops on its head and bobs along. Then it is tossed up, and as it falls the daruma
 // jumps to meet it: the header shoots it out of the frame.
 // `gap` is the space between the head and the fruit; `fruit` places it freely in the air.
-const TOSS = 178, HEADER = 214
-const mikan = withFx([...times(7, HOP).flat(), ...hop({ air: 30, height: 14 }), ...EXTRAS.highjump], (i, f) => {
+const TOSS = 202, HEADER = 238
+const mikan = withFx([...times(8, HOP).flat(), ...hop({ air: 30, height: 14 }), ...EXTRAS.highjump], (i, f) => {
   if (i < 24) return i < 15 ? {} : { gap: (24 - i) * 6 }
-  if (i < TOSS) return { gap: i < 168 ? 6 * Math.sin(Math.PI * Math.min(1, Math.max(0, f.age - 7) / 16) ** 1.3) : 0 }
+  if (i < TOSS) return { gap: i < 192 ? 6 * Math.sin(Math.PI * Math.min(1, Math.max(0, f.age - 7) / 16) ** 1.3) : 0 }
   // Heights above a head that stands on the road: 8 when it leaves, 16 when they meet.
   const u = (i - TOSS) / (HEADER - TOSS), up = i <= HEADER ? 8 + 8 * u + 96 * u * (1 - u) : 16 + 10 * (i - HEADER)
   const hit = i - HEADER, spark = 4 + hit * 4
@@ -407,9 +454,9 @@ const mikan = withFx([...times(7, HOP).flat(), ...hop({ air: 30, height: 14 }), 
 // All of these last equally long, because they take turns in the same two spots of the loop.
 const EPIC = {
   blue: costume(teleport, 'blue', 'glasses'),
-  green: [...drop, ...umbrella, ...unmask('green', 'closed')],
+  green: [...drop, ...umbrella, ...REVERT.green],
   pink: costume(teleport, 'pink', 'ears'),
-  ninja,
+  ninja: ninjaMove,
   purple: costume(dash, 'purple', 'band'),
   mikan,
 }
@@ -427,7 +474,7 @@ const GOLD = [
   })),
   ...hold(9, (i) => blinkAway[i]), ...hold(3, () => ({ x: 24, skin: 'gold', fx: bits(ring(24, 34, 26)) })),
   ...looks(withFx([...settle, ...HOP, ...EXTRAS.frontflip, ...HOP, ...HOP, ...EXTRAS.highjump, ...HOP, ...EXTRAS.frontflip, ...HOP], sparkle), 'gold'),
-  ...unmask('gold'),
+  ...REVERT.gold,
   ...EXTRAS.highjump,
 ]
 
@@ -498,7 +545,7 @@ function mascot() {
     if (!f.hide) {
       const p = pose(f), y = p.gap - Math.round(f.lift), pad = (BIG - S) / 2
       const layers = f.wear ? OUTFIT[f.wear] ?? [f.wear] : []
-      const put = (behind) => layers.filter((n) => BEHIND.includes(n) === behind).map((n) => use(worn(n, f).id, f.x - pad, y - pad, f.skin, f.mix)).join('')
+      const put = (behind) => layers.filter((n) => BEHIND.includes(n) === behind).map((n) => use(worn(n, f).id, f.x - pad, y - pad + (f.tuck ?? 0), f.wearSkin ?? f.skin, f.mix)).join('')
       for (const [x, skin] of f.ghosts ?? []) out += use(p.id, x, y, skin)
       // The loose ends of the headband flap in the wind.
       const tails = { band: PAL.L, sash: PAL.N, ninja: PAL.N }[f.wear]
@@ -506,7 +553,14 @@ function mascot() {
         const w = f.age % 6 < 3 ? 1 : -1
         out += stamp(bits([[9, 0, 5, 2], [4, w, 5, 2], [-1, 0, 5, 2], [8, 3, 5, 2], [4, 4 - w, 4, 2]], tails), f.x, 20 + f.squash - Math.round(f.lift))
       }
-      out += put(true) + use(p.id, f.x, y, f.skin, f.mix) + put(false)
+      // The open umbrella hides the whole body.
+      if (f.parasol?.[0] !== 1) out += put(true) + use(p.id, f.x, y, f.skin, f.mix) + put(false)
+      // Part of the old colour, clipped to a band of rows.
+      if (f.wipe) {
+        const { from, to, skin, wear } = f.wipe, box = [f.x + dx - pad, Math.round(y + from), BIG, Math.round(to - from)]
+        out += `<svg x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" viewBox="${box.join(' ')}">${use(p.id, f.x, y, skin)}${wear ? use(worn(wear, f).id, f.x - pad, y - pad, skin) : ''}</svg>`
+      }
+      if (f.parasol) out += use(drawing('parasol' + f.parasol[0], () => ({ svg: parasol(f.parasol[0]) })).id, f.x - 2, f.parasol[1] - 28)
     }
     const orange = (x, y) => use(drawing('mikan', () => ({ svg: sprite(MIKAN, { a: '#f08a1d', b: '#ffc06a', c: '#b85f0c', g: '#45b873', h: '#6b4a1e' }) })).id, x, y)
     if (f.fruit) out += orange(...f.fruit)
@@ -517,6 +571,7 @@ function mascot() {
     }
     if (f.age < 14) out += stamp(puff(f.age), f.at)
     if (f.stamp) out += stamp(...f.stamp)
+    for (const mark of f.marks ?? []) out += stamp(...mark)
     return out + (f.fx ? `<g transform="translate(${dx})">${f.fx}</g>` : '')
   }
 
@@ -550,24 +605,29 @@ function mascot() {
     // oklch keeps the colours between vivid, but black has no hue of its own to start from.
     Object.entries(SKINS).map(([name, pal]) => `.${name}{${Object.entries(pal).map(([k, c]) => `--${k}:color-mix(in ${name === 'black' ? 'oklab' : 'oklch'},${c},${PAL[k]} var(--mix,0%))`).join(';')}}`).join('') +
     `@keyframes strip{to{transform:translateX(${-SLOT * PITCH}px)}}.strip{animation:strip ${slotTime}s steps(${SLOT}) infinite}` +
-    `.m,.away{animation:0s step-end infinite;animation-delay:calc((var(--start) + var(--round)*${loop})*-${slotTime}s)}.m{visibility:hidden}` +
+    `.m,.away{animation:0s step-end infinite;animation-delay:calc((var(--start) + var(--round)*${loop} - var(--late,0))*-${slotTime}s)}.m{visibility:hidden}` +
     [1, epicLoops, GOLD_LOOPS].map((n) => `.n${n}{animation-duration:${+(n * loop * slotTime).toFixed(3)}s}`).join('')
   const percent = (i, loops) => +((i / (loop * loops)) * 100).toFixed(5) + '%'
   // Shows each slot when its turn comes. A span is [first slot, names]; the pattern repeats after `loops` loops.
   const strip = (loops, spans) => {
     let out = ''
+    const seen = new Map()
     for (const [svg, name] of slots) {
-      const changes = new Map([[0, false]])
-      let on = false
-      const mark = (i, now) => now !== on && changes.set(i, (on = now))
-      for (const [from, names] of spans) {
-        names.forEach((n, i) => mark(from + i, n === name))
-        mark(from + names.length, false)
+      const on = spans.flatMap(([from, names]) => names.flatMap((n, i) => (n === name ? [from + i] : [])))
+      if (!on.length) continue
+      // The slots of one move follow the same pattern, only later, so they share its keyframes.
+      const pattern = on.map((i) => i - on[0]).join()
+      if (!seen.has(pattern)) {
+        seen.set(pattern, { id: `${name}-${loops}`, first: on[0] })
+        const has = new Set(on), changes = on[0] ? [[0, 'hidden']] : []
+        for (const i of on) {
+          if (!has.has(i - 1)) changes.push([i, 'visible'])
+          if (!has.has(i + 1) && i + 1 < loop * loops) changes.push([i + 1, 'hidden'])
+        }
+        css += `@keyframes ${name}-${loops}{${changes.map(([i, v]) => `${percent(i, loops)}{visibility:${v}}`).join('')}}`
       }
-      if (changes.size === 1 && !changes.get(0)) continue
-      changes.delete(loop * loops)
-      css += `@keyframes ${name}-${loops}{${[...changes].map(([i, v]) => `${percent(i, loops)}{visibility:${v ? 'visible' : 'hidden'}}`).join('')}}`
-      out += `<g class="m n${loops}" style="animation-name:${name}-${loops}">${svg}</g>`
+      const { id, first } = seen.get(pattern), late = on[0] - first
+      out += `<g class="m n${loops}" style="animation-name:${id}${late ? `;--late:${late}` : ''}">${svg}</g>`
     }
     return `<g class="strip">${out}</g>`
   }
