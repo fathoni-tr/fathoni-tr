@@ -380,12 +380,12 @@ const REVERT = {
     ...hold(8, (i) => ({ x: Math.round(-2 + 26 * Math.min(1, (i + 1) / 5)), deg: i < 5 ? 10 : 0, ghosts: [[-2 - i, ['purple', 'purple', 'ghost1', 'ghost1', 'ghost2', 'ghost2', 'ghost3', 'ghost3'][i]]], fx: i < 6 ? wind(-2 + i * 4, i) : '' })),
     ...hop({ from: 24, ground: [...times(16, [0, 0]), [0, 3], [0, 5], [4, 3], [10, 0]], air: 24, height: 18 }),
   ].map((f, i) => (i < 8 || i > 21 ? f : { ...f, marks: [[bits([[0, 0, 5, 2], [4, i % 4 < 2 ? 1 : -1, 6, 2], [9, 0, 8, 2], [16, i % 4 < 2 ? -1 : 1, 5, 2]], PAL.L), 6 - (i - 8) * 5, 18 - Math.round(6 * Math.sin((i - 8) / 4))]] })),
-  // Tips the umbrella forward to hide behind it. It comes up red, and the umbrella turns into light.
-  green: stand((i, f) => ({
-    ...(i < 17 && { skin: 'green' }),
-    ...(i < 7 ? { wear: i < 4 ? 'closed' : 'open' } : i > 27 && i < 33 ? { wear: 'open', wearSkin: i > 29 ? 'flash' : '' } : {}),
-    ...(i > 6 && i < 28 && { parasol: i < 9 || i > 25 ? [0.35, 12] : i < 11 || i > 23 ? [0.7, 20] : [1, 28] }),
-    ...(i > 32 && i < 39 && { fx: burst(f.x + 26, 6, i - 33) }),
+  // Tips the umbrella forward in mid-air to hide behind it. It lands red, and the umbrella turns into light.
+  green: withFx([...hop({ air: 30, height: 18 }), ...HOP], (i, f) => ({
+    ...(i < 20 && { skin: 'green' }),
+    ...(i < 9 ? { wear: i < 6 ? 'closed' : 'open' } : i > 31 && i < 40 ? { wear: 'open', wearSkin: i > 35 ? 'flash' : '' } : {}),
+    ...(i > 8 && i < 32 && { parasol: i < 11 || i > 29 ? [0.35, 12] : i < 13 || i > 27 ? [0.7, 20] : [1, 28] }),
+    ...(i > 39 && i < 46 && { fx: burst(f.x + 26, 6 - f.lift, i - 40) }),
   })),
   // Rolls up in a little smoke and comes out red.
   ninja: [
@@ -556,7 +556,7 @@ function mascot() {
         const { from, to, skin } = f.wipe, box = [f.x + dx - pad, Math.round(y + from), BIG, Math.round(to - from)]
         out += `<svg x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" viewBox="${box.join(' ')}">${use(p.id, f.x, y, skin)}</svg>`
       }
-      if (f.parasol) out += use(drawing('parasol' + f.parasol[0], () => ({ svg: parasol(f.parasol[0]) })).id, f.x - 2, f.parasol[1] - 28)
+      if (f.parasol) out += use(drawing('parasol' + f.parasol[0], () => ({ svg: parasol(f.parasol[0]) })).id, f.x - 2, f.parasol[1] - 28 - Math.round(f.lift))
     }
     const orange = (x, y) => use(drawing('mikan', () => ({ svg: sprite(MIKAN, { a: '#f08a1d', b: '#ffc06a', c: '#b85f0c', g: '#45b873', h: '#6b4a1e' }) })).id, x, y)
     if (f.fruit) out += orange(...f.fruit)
