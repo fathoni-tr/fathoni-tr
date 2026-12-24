@@ -173,7 +173,7 @@ Browser tanpa `random()` memakai urutan tetap dari awal, dan emas baru muncul di
 
 Perubahannya tidak boleh terasa dipaksa. Semuanya memakai lompatan `soar`: naik, melayang sekitar 0.8 dtk di puncak untuk berubah bertahap, lalu jatuh dengan gravitasi lompatan biasa. Perubahan selesai sebelum mulai jatuh, dan daruma mendarat di tempat biasanya. Pengecualian: hijau turun pelan dengan payungnya.
 
-Tiap warna punya cara berubah sendiri. Hanya ungu yang bergeser ke kanan, yang lain berubah di tempat. Di antaranya daruma melompat 5 kali (ungu dan hijau 4, emas 8). Cara kembali merah ada di `REVERT`:
+Tiap warna punya cara berubah sendiri. Hanya ungu yang bergeser ke kanan, yang lain berubah di tempat. Di antaranya daruma melompat 6 sampai 8 kali (emas 10 kali). Kalau transisinya dipanjangkan, tambah durasinya, jangan kurangi lompatannya. Cara kembali merah ada di `REVERT`:
 
 | Warna | Muncul | Kembali merah |
 |---|---|---|

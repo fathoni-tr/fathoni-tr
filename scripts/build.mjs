@@ -460,14 +460,15 @@ const parasol = (h) => sprite(range(56, (y) => range(56, (x) => {
   if (r > 25) return '.'
   return r > 23 || r < 3 || Math.abs(r - 13) < 0.7 ? 'O' : Math.abs(r * Math.sin(a * RAD)) < 0.7 ? 'w' : 'W'
 }).join('')), SPRITE)
-const costume = (enter, skin, wear, hops = [...HOP, ...HOP, ...EXTRAS.highjump, ...HOP, ...EXTRAS.highjump]) => [...enter, ...looks(hops, skin, wear), ...REVERT[wear === 'ninja' ? wear : skin]]
+// Between its two changes it makes 6 to 8 hops, gold makes 10. Lengthen the move rather than drop hops.
+const costume = (enter, skin, wear, hops = [HOP, HOP, EXTRAS.highjump, HOP, HOP, EXTRAS.highjump, HOP].flat()) => [...enter, ...looks(hops, skin, wear), ...REVERT[wear === 'ninja' ? wear : skin]]
 
 // Changes colour while it darts ahead, lands there, and works its way back over the next hops.
 const dash = soar((h, f) => (h < 3 ? {} : {
   ...darting(h, f), skin: 'purple', mix: clamp(100 - (h - 2) * 10), ...(h > 6 && { wear: 'band' }),
   ghosts: h < 15 ? [3, 2, 1].map((n) => [darting(h - n * 2, f).x - n, 'ghost' + n]) : [],
 }))
-const home = [...hop({ from: AHEAD, to: 12 }), ...hop({ from: 12 }), ...HOP, ...HOP]
+const home = [...hop({ from: AHEAD, to: 12 }), ...hop({ from: 12 }), ...times(4, HOP).flat()]
 // Crouches, leaps out of the top of the frame, leaves it empty for a moment, and sinks back down green under an umbrella.
 const CROUCH = [[-6, 3], [-4, 5], [0, 5], [0, 5], [0, 5], [0, 5], [0, 3], [0, 0]]
 const drop = hold(84, (i) => {
@@ -484,7 +485,7 @@ const drop = hold(84, (i) => {
   }
 })
 const glide = hop({ air: 30, height: 20 })
-const umbrella = [HOP, glide, glide, HOP].flat().map((f) => ({ ...f, skin: 'green', wear: f.lift > 5 ? 'open' : 'closed' }))
+const umbrella = [HOP, glide, HOP, HOP, glide, HOP].flat().map((f) => ({ ...f, skin: 'green', wear: f.lift > 5 ? 'open' : 'closed' }))
 
 // Throws stars, and rolls into a black ball for its flips.
 const shuriken = (i) => bits(i % 2 ? [[-3, 0, 7, 1], [0, -3, 1, 7], [-1, -1, 3, 3]] : [[-2, -2, 2, 2], [1, -2, 2, 2], [-2, 1, 2, 2], [1, 1, 2, 2], [-1, -1, 3, 3]])
@@ -492,15 +493,15 @@ const thrower = withFx(HOP, (i, f) => (i < 8 ? {} : { stamp: [shuriken(i), f.x +
 const ballFlip = EXTRAS.frontflip.map((f, i) => (i > 7 && i < 33 ? { ...f, deg: (i % 4) * 90, face: 'smear', bare: true } : { ...f, deg: i > 5 ? 0 : f.deg }))
 // Rolls up red, unrolls black, and then the gear shows.
 const ninjaIn = soar((h) => (h < 24 ? rollUp(h, clamp((h + 6) * 4)) : { skin: 'black', wear: 'ninja', wearAlpha: Math.min(1, (h - 23) / 4) }))
-const ninjaMove = costume(ninjaIn, 'black', 'ninja', [...thrower, ...ballFlip, ...thrower, ...ballFlip, ...thrower]).map((f) => (f.bare ? { ...f, wear: undefined } : f))
+const ninjaMove = costume(ninjaIn, 'black', 'ninja', [thrower, ballFlip, thrower, thrower, ballFlip, thrower, thrower].flat()).map((f) => (f.bare ? { ...f, wear: undefined } : f))
 
 // A mikan drops on its head in mid-air and bobs along. Then it is tossed up, and as it falls the daruma
 // jumps to meet it: the header shoots it out of the frame.
 // `gap` is the space between the head and the fruit; `fruit` places it freely in the air.
-const TOSS = 202, HEADER = 238
-const mikan = withFx([...times(8, HOP).flat(), ...hop({ air: 30, height: 14 }), ...EXTRAS.highjump], (i, f) => {
+const TOSS = 250, HEADER = 286
+const mikan = withFx([...times(10, HOP).flat(), ...hop({ air: 30, height: 14 }), ...EXTRAS.highjump], (i, f) => {
   if (i < 24) return i < 15 ? {} : { gap: Math.max(0, 21 - i) * 9 }
-  if (i < TOSS) return { gap: i < 192 ? 6 * Math.sin(Math.PI * Math.min(1, Math.max(0, f.age - 7) / 16) ** 1.3) : 0 }
+  if (i < TOSS) return { gap: i < TOSS - 10 ? 6 * Math.sin(Math.PI * Math.min(1, Math.max(0, f.age - 7) / 16) ** 1.3) : 0 }
   // Heights above a head that stands on the road: 8 when it leaves, 16 when they meet.
   const u = (i - TOSS) / (HEADER - TOSS), up = i <= HEADER ? 8 + 8 * u + 96 * u * (1 - u) : 16 + 10 * (i - HEADER)
   const hit = i - HEADER, spark = 4 + hit * 4
@@ -535,7 +536,7 @@ const GOLD = [
       fx: (energy.length ? bits(energy, PAL.L) : '') + (h > 62 && h < 69 ? burst(x + 26, 8 - f.lift, h - 63) : ''),
     }
   }, HANG + 48),
-  ...looks(withFx([...HOP, ...EXTRAS.frontflip, ...HOP, ...HOP, ...EXTRAS.highjump, ...HOP, ...EXTRAS.frontflip, ...HOP], sparkle), 'gold'),
+  ...looks(withFx([HOP, HOP, EXTRAS.frontflip, HOP, HOP, EXTRAS.highjump, HOP, EXTRAS.frontflip, HOP, HOP].flat(), sparkle), 'gold'),
   ...REVERT.gold,
   ...EXTRAS.highjump,
 ]
