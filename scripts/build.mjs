@@ -423,7 +423,7 @@ const GOLD = [
     fx: bits(range(Math.min(12, 2 + Math.floor(i / 3)), (k) => [3 + ((k * 17) % 53) - 2, 46 - ((i * 3 + k * 13) % 54), 1, 4 + (k % 3) * 3]), PAL.L),
   })),
   ...hold(9, (i) => blinkAway[i]), ...hold(3, () => ({ x: 24, skin: 'gold', fx: bits(ring(24, 34, 26)) })),
-  ...looks(withFx([...settle, ...HOP, ...HOP, ...EXTRAS.frontflip, ...EXTRAS.highjump, ...EXTRAS.frontflip], sparkle), 'gold'),
+  ...looks(withFx([...settle, ...HOP, ...EXTRAS.frontflip, ...HOP, ...HOP, ...EXTRAS.highjump, ...HOP, ...EXTRAS.frontflip, ...HOP], sparkle), 'gold'),
   ...unmask('gold'),
   ...EXTRAS.highjump,
 ]

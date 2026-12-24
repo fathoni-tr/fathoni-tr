@@ -169,7 +169,7 @@ Urutannya dikocok saat build. Titik mulainya dipilih `random()` di CSS setiap ga
 
 Browser tanpa `random()` memakai urutan tetap dari awal, dan emas baru muncul di loop ke-10.
 
-Setelah berganti warna, daruma melompat 6 sampai 8 kali, lalu berputar dua kali sambil warnanya beralih bertahap ke merah. Jangan mengganti warna dalam satu frame, dan jangan menutupinya dengan asap.
+Setelah berganti warna, daruma melompat 6 sampai 8 kali (emas 10 kali), lalu berputar dua kali sambil warnanya beralih bertahap ke merah. Jangan mengganti warna dalam satu frame, dan jangan menutupinya dengan asap.
 
 ### Aturan umum
 
