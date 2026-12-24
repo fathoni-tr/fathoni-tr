@@ -367,12 +367,8 @@ const disc = (r) => bits(range(2 * r + 1, (j) => {
 }), C.dot)
 const heart = bits([[-2, 0, 2, 1], [1, 0, 2, 1], [-3, 1, 7, 2], [-2, 3, 5, 1], [-1, 4, 3, 1], [0, 5]], '#ee66a6')
 const REVERT = {
-  // The glasses flash, then a line of light sweeps down and leaves red behind it.
-  blue: stand((i, f) => {
-    if (i < 13) return { skin: 'blue', wear: 'glasses', ...(i > 7 && { fx: bits(star(f.x + 34, 27, [2, 4, 7, 4, 2][i - 8])) }) }
-    const cut = 6 + (i - 13) * 2.6
-    return cut > 38 ? {} : { wipe: { from: cut, to: 60, skin: 'blue', wear: 'glasses' }, fx: bits([[f.x + 3, 8 + cut, 46, 2]]) }
-  }),
+  // Leaves the way it came: the same teleport, but it arrives red and without the glasses.
+  blue: [...looks(teleport.slice(0, 3), 'blue', 'glasses'), ...teleport.slice(3), ...settle],
   // Shakes its head like a cat: the colour comes off and the ears slip into the head.
   pink: withFx(hop({ ground: [[-6, 3], [-4, 5], [0, 5], [4, 3], ...range(24, (i) => [Math.floor(i / 3) % 2 ? 6 : -6, 0]), [0, 0], [0, 0], [0, 3], [0, 5], [4, 3], [10, 0]], air: 26, height: 18 }), (i, f) => (i > 27 ? {} : {
     skin: 'pink', mix: clamp((i - 6) * 5), wear: 'ears', tuck: Math.max(0, i - 15),
@@ -557,8 +553,8 @@ function mascot() {
       if (f.parasol?.[0] !== 1) out += put(true) + use(p.id, f.x, y, f.skin, f.mix) + put(false)
       // Part of the old colour, clipped to a band of rows.
       if (f.wipe) {
-        const { from, to, skin, wear } = f.wipe, box = [f.x + dx - pad, Math.round(y + from), BIG, Math.round(to - from)]
-        out += `<svg x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" viewBox="${box.join(' ')}">${use(p.id, f.x, y, skin)}${wear ? use(worn(wear, f).id, f.x - pad, y - pad, skin) : ''}</svg>`
+        const { from, to, skin } = f.wipe, box = [f.x + dx - pad, Math.round(y + from), BIG, Math.round(to - from)]
+        out += `<svg x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" viewBox="${box.join(' ')}">${use(p.id, f.x, y, skin)}</svg>`
       }
       if (f.parasol) out += use(drawing('parasol' + f.parasol[0], () => ({ svg: parasol(f.parasol[0]) })).id, f.x - 2, f.parasol[1] - 28)
     }
