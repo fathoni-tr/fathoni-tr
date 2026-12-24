@@ -301,11 +301,13 @@ const swirl = (x, i, lift) => bits([0, 1, 2].flatMap((k) => {
   const a = i * 0.7 + k * 2.1
   return [[x + 26 + 20 * Math.cos(a) - 7, 22 + k * 10 + 3 * Math.sin(a) - lift, 14, 1], [x + 26 - 23 * Math.cos(a) - 3, 26 + k * 10 - lift, 6, 1]]
 }))
-// The same streaks from head to foot. Repeats every 9 frames.
-const gust = (i) => bits(range(9, (k) => {
-  const a = (i / 9) * 2 * Math.PI + k * 2.1, w = 12 + (k % 3) * 3
-  return [[26 + 22 * Math.cos(a) - w / 2, 10 + k * 5, w, 1], [26 - 25 * Math.cos(a) - 4, 12 + k * 5, 8, 1]]
-}).flat())
+// Streaks that circle the body and hug its round outline; the far side is hidden. Repeats every 9 frames.
+const gust = (i) => bits(range(12, (k) => {
+  // Narrow and thin at the head and the foot, wide and two pixels thick at the belly.
+  const y = 15 + k * 3.1, r = 27 * Math.sqrt(1 - ((y - 32.5) / 18.5) ** 2), near = ((i / 9) * Math.PI + k * 1.9) % Math.PI
+  const w = Math.round(3 + r * 0.45 * Math.sin(near))
+  return [26 - r * Math.cos(near) - w / 2, y + 2 * Math.sin(near), w, k > 2 && k < 9 ? 2 : 1]
+}))
 // Dust thrown backwards from the point (x, 52) for as long as it lasts; i is the frame.
 const spray = (x, i, power = 1) => bits(range(16, (k) => {
   const age = (i + k) % 8, v = 1 + ((k * 7) % 5) / 3
