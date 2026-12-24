@@ -176,7 +176,7 @@ Setelah berganti warna, daruma melompat 6 sampai 8 kali (emas 10 kali), lalu kem
 | Biru | Teleport seperti saat masuk, lalu muncul merah tanpa kacamata |
 | Pink | Menggeleng sampai warnanya luntur, kuping masuk ke kepala |
 | Ungu | Melesat keluar dari badan ungunya, hachimaki terbang |
-| Hijau | Bersembunyi di balik payung, lalu payung hilang jadi cahaya |
+| Hijau | Bersembunyi di balik payung saat melompat, lalu payung hilang jadi cahaya |
 | Ninja | Menggulung jadi bola dengan sedikit asap abu-abu |
 | Emas | Lapisan emas terkelupas dari bawah ke atas |
 
