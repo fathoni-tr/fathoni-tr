@@ -295,8 +295,8 @@ const bits = (cells, fill = C.paper) =>
   `<path fill="${fill}" d="${cells.map(([x, y, w = 1, h = 1]) => `M${Math.round(x)} ${Math.round(y)}h${w}v${h}h-${w}z`).join('')}"/>`
 const star = (x, y, r = 2) => [[x - r, y, 2 * r + 1, 1], [x, y - r, 1, 2 * r + 1], ...(r > 2 ? [[x - 1, y - 1, 3, 3]] : [])]
 const ring = (x, y, r) => range(28, (i) => [x + 26 + r * Math.cos((i * Math.PI) / 14), y + r * 0.8 * Math.sin((i * Math.PI) / 14), 2, 2])
-const beam = (x, w) => bits([[x + 26 - w / 2, -4, w, 56], [x + 25 - w / 2, 12, w + 2, 32]])
-const wind = (x, i) => bits(range(5, (k) => [x - 8 - ((i * 5 + k * 11) % 24), 20 + k * 7, 10 + (k % 3) * 5, 1]))
+const beam = (x, w, lift) => bits([[x + 26 - w / 2, -4 - lift, w, 56], [x + 25 - w / 2, 12 - lift, w + 2, 32]])
+const wind = (x, i, lift = 0) => bits(range(5, (k) => [x - 8 - ((i * 5 + k * 11) % 24), 20 + k * 7 - lift, 10 + (k % 3) * 5, 1]))
 // Streaks that circle the body and hug its round outline; the far side is hidden. Repeats every 9 frames.
 const gust = (i) => bits(range(12, (k) => {
   // Narrow and thin at the head and the foot, wide and two pixels thick at the belly.
@@ -348,17 +348,37 @@ const RARE = {
   ],
 }
 
+// The look (colour and accessories) only changes in the air. This stops the build when a move breaks
+// that rule, or does not start and end in plain red. A new frame field that alters the look belongs in lookOf.
+const lookOf = (f) => JSON.stringify([f.skin, f.mix || 0, f.wear, f.wearSkin || '', f.tuck || 0, f.wipe, f.parasol, f.gap !== undefined])
+function checkLook(name, move) {
+  const plain = { lift: 0 }
+  let last = plain
+  for (const [i, f] of [...move, plain].entries()) {
+    if (f.hide) continue
+    if (lookOf(f) !== lookOf(last) && !(f.lift > 0 && last.lift > 0)) throw new Error(`${name}: the look changes on the ground at frame ${i}`)
+    last = f
+  }
+}
+
 // Shrinks to a beam of light and comes back further ahead: 9 frames, white for the last two.
-const blinkAway = [
-  ...[6, 2].map((w) => ({ hide: true, fx: beam(3, w) })), ...times(4, { hide: true }), { hide: true, fx: beam(24, 4) },
-  ...[8, 13].map((r) => ({ x: 24, skin: 'flash', fx: bits(ring(24, 34, r + 10)) })),
-]
-const teleport = [...hop().slice(0, 3), ...hold(9, (i) => blinkAway[i])]
-// Two hops that let the road carry it back into place, with the ring of the arrival fading out.
-const settle = [...withFx(hop({ from: 24, to: 14 }), (i, f) => (i < 5 ? { fx: bits(ring(24, 34, 27 + i * 4).filter((_, k) => i < 2 || k % 2)) } : {})), ...hop({ from: 14 })]
+const blinkAway = (i, x, to, lift) => {
+  if (i < 7) return { hide: true, fx: i < 2 ? beam(x, [6, 2][i], lift) : i === 6 ? beam(to, 4, lift) : '' }
+  return { x: to, lift, skin: 'flash', fx: bits(ring(to, 34 - lift, i === 7 ? 18 : 23)) }
+}
+// The ring of the arrival, growing and fading out.
+const fade = (i, x, lift) => (i < 5 ? bits(ring(x, 34 - lift, 27 + i * 4).filter((_, k) => i < 2 || k % 2)) : '')
+// Jumps, blinks away near the top and falls down further ahead. Looks are [skin, accessory].
+const teleport = (old, next) => withFx(hop({ height: 22 }), (i, f) => {
+  if (i < 11) return { skin: old[0], wear: old[1] }
+  if (i < 20) return blinkAway(i - 11, f.x, f.x + 21, f.lift)
+  return { x: f.x + 21, skin: next[0], wear: next[1], fx: fade(i - 20, f.x + 21, f.lift) }
+})
+// One long hop that lets the road carry it back into place.
+const settle = hop({ from: 24, air: 30, height: 20 })
 // Every colour goes back to red in its own way. All of these last 60 frames.
-const STAND = [[-6, 3], [-4, 5], [0, 5], [0, 3], ...times(26, [0, 0]), [0, 3], [0, 5], [4, 3], [10, 0]]
-const stand = (fn) => withFx(hop({ ground: STAND, air: 26, height: 18 }), fn)
+// A high jump to change in (in the air from frame 6 to 35), then a plain hop.
+const midair = (height, fn) => withFx([...hop({ air: 30, height }), ...HOP], fn)
 const clamp = (n) => Math.min(100, Math.max(0, n))
 const burst = (x, y, age) => bits([[-1, -1], [1, -1], [-1, 0.4], [1, 0.4], [0, -1.4]].flatMap(([dx, dy]) => star(Math.round(x + dx * (8 + age * 4)), Math.round(y + dy * (4 + age * 3)), age < 3 ? 2 : 1)), PAL.L)
 const disc = (r) => bits(range(2 * r + 1, (j) => {
@@ -368,40 +388,46 @@ const disc = (r) => bits(range(2 * r + 1, (j) => {
 const heart = bits([[-2, 0, 2, 1], [1, 0, 2, 1], [-3, 1, 7, 2], [-2, 3, 5, 1], [-1, 4, 3, 1], [0, 5]], '#ee66a6')
 const REVERT = {
   // Leaves the way it came: the same teleport, but it arrives red and without the glasses.
-  blue: [...looks(teleport.slice(0, 3), 'blue', 'glasses'), ...teleport.slice(3), ...settle],
-  // Shakes its head like a cat: the colour comes off and the ears slip into the head.
-  pink: withFx(hop({ ground: [[-6, 3], [-4, 5], [0, 5], [4, 3], ...range(24, (i) => [Math.floor(i / 3) % 2 ? 6 : -6, 0]), [0, 0], [0, 0], [0, 3], [0, 5], [4, 3], [10, 0]], air: 26, height: 18 }), (i, f) => (i > 27 ? {} : {
-    skin: 'pink', mix: clamp((i - 6) * 5), wear: 'ears', tuck: Math.max(0, i - 15),
-    marks: [0, 1, 2].filter((k) => i > 6 + k * 5 && i < 19 + k * 5).map((k) => [heart, f.x + [2, 48, 12][k], 20 - (i - 6 - k * 5)]),
+  blue: [...teleport(['blue', 'glasses'], []), ...settle],
+  // Shakes itself like a cat in mid-air: the colour comes off and the ears slip into the head.
+  pink: midair(24, (i, f) => (i > 30 ? {} : {
+    skin: 'pink', mix: clamp((i - 8) * 5), wear: 'ears', tuck: Math.max(0, i - 18),
+    ...(i > 8 && { deg: Math.floor(i / 3) % 2 ? 6 : -6 }),
+    marks: [0, 1, 2].filter((k) => i > 8 + k * 5 && i < 21 + k * 5).map((k) => [heart, f.x + [2, 48, 12][k], 20 - Math.round(f.lift) - (i - 8 - k * 5)]),
   })),
-  // Shoots out of its purple shell, which fades while the wind takes the headband.
+  // Shoots out of its purple shell in mid-air. The shell fades while the wind takes the headband.
   purple: [
-    ...looks(HOP.slice(0, 6), 'purple', 'band'), ...looks(hold(2, () => ({ deg: 10, x: -2 })), 'purple', 'band'),
-    ...hold(8, (i) => ({ x: Math.round(-2 + 26 * Math.min(1, (i + 1) / 5)), deg: i < 5 ? 10 : 0, ghosts: [[-2 - i, ['purple', 'purple', 'ghost1', 'ghost1', 'ghost2', 'ghost2', 'ghost3', 'ghost3'][i]]], fx: i < 6 ? wind(-2 + i * 4, i) : '' })),
-    ...hop({ from: 24, ground: [...times(16, [0, 0]), [0, 3], [0, 5], [4, 3], [10, 0]], air: 24, height: 18 }),
-  ].map((f, i) => (i < 8 || i > 21 ? f : { ...f, marks: [[bits([[0, 0, 5, 2], [4, i % 4 < 2 ? 1 : -1, 6, 2], [9, 0, 8, 2], [16, i % 4 < 2 ? -1 : 1, 5, 2]], PAL.L), 6 - (i - 8) * 5, 18 - Math.round(6 * Math.sin((i - 8) / 4))]] })),
-  // Tips the umbrella forward in mid-air to hide behind it. It lands red, and the umbrella turns into light.
-  green: withFx([...hop({ air: 30, height: 18 }), ...HOP], (i, f) => ({
-    ...(i < 20 && { skin: 'green' }),
-    ...(i < 9 ? { wear: i < 6 ? 'closed' : 'open' } : i > 31 && i < 40 ? { wear: 'open', wearSkin: i > 35 ? 'flash' : '' } : {}),
-    ...(i > 8 && i < 32 && { parasol: i < 11 || i > 29 ? [0.35, 12] : i < 13 || i > 27 ? [0.7, 20] : [1, 28] }),
-    ...(i > 39 && i < 46 && { fx: burst(f.x + 26, 6 - f.lift, i - 40) }),
+    ...withFx(hop({ air: 30, height: 20 }), (i, f) => {
+      const k = i - 13, w = i % 4 < 2 ? 1 : -1
+      if (k < 0) return { skin: 'purple', wear: 'band' }
+      return {
+        x: Math.round(k < 5 ? 5 * (k + 1) : 25 - ((k - 4) * 13) / 18), deg: k < 5 ? 10 : f.deg,
+        ghosts: k < 8 ? [[-k, ['purple', 'purple', 'ghost1', 'ghost1', 'ghost2', 'ghost2', 'ghost3', 'ghost3'][k]]] : [],
+        fx: k < 6 ? wind(k * 4, k, f.lift) : '',
+        marks: k < 14 ? [[bits([[0, 0, 5, 2], [4, w, 6, 2], [9, 0, 8, 2], [16, -w, 5, 2]], PAL.L), 6 - k * 5, 2 - Math.round(6 * Math.sin(k / 4))]] : [],
+      }
+    }),
+    ...hop({ from: 12 }),
+  ],
+  // Tips the umbrella forward in mid-air to hide behind it. The umbrella turns into light before it lands red.
+  green: midair(20, (i, f) => ({
+    ...(i < 19 && { skin: 'green' }),
+    ...(i < 10 ? { wear: i < 8 ? 'closed' : 'open' } : i > 27 && i < 34 ? { wear: 'open', wearSkin: i > 30 ? 'flash' : '' } : {}),
+    ...(i > 9 && i < 28 && { parasol: i < 12 || i > 25 ? [0.35, 12] : i < 14 || i > 23 ? [0.7, 20] : [1, 28] }),
+    ...(i > 33 && i < 40 && { fx: burst(f.x + 26, 6 - f.lift, i - 34) }),
   })),
   // Rolls up in a little smoke and comes out red.
-  ninja: [
-    ...withFx(hop({ air: 30, height: 20 }), (i, f) => ({
-      ...(i < 25 && { skin: 'black', mix: clamp((i - 9) * 7) }),
-      ...(i < 6 ? { wear: 'ninja' } : i < 28 ? { deg: (i % 4) * 90, face: 'smear' } : { deg: 0 }),
-      marks: range(7, (k) => [i - 5 - k * 3, k]).filter(([age]) => age >= 0 && age < 12).map(([age, k]) => [disc([3, 5, 6, 5, 3, 1][Math.floor(age / 2)]), [8, 42, 22, 4, 46, 14, 34][k] - age, [44, 42, 46, 34, 32, 24, 40][k] - age]),
-    })),
-    ...HOP,
-  ],
-  // The gold peels off from the bottom up and flies away as sparks.
-  gold: stand((i, f) => {
-    const cut = 38 - (i - 9) * 1.9, x = f.x + (i > 5 && i < 29 ? (i % 4 < 2 ? 1 : -1) : 0), y = 8 + cut
-    if (i < 9) return { x, skin: 'gold' }
-    if (cut < 7) return i < 32 ? { x, fx: burst(x + 26, 8, i - 26) } : {}
-    return { x, wipe: { from: -20, to: cut, skin: 'gold' }, fx: bits([[x + 6, y, 40, 1], ...range(12, (k) => [x + 6 + ((k * 13) % 40), y - ((i * 2 + k * k * 5) % 22), k % 3 ? 1 : 2, k % 3 ? 1 : 2])], PAL.L) }
+  ninja: midair(20, (i) => ({
+    ...(i < 25 && { skin: 'black', mix: clamp((i - 9) * 7) }),
+    ...(i < 8 ? { wear: 'ninja' } : i < 28 ? { deg: (i % 4) * 90, face: 'smear' } : i < 36 ? { deg: 0 } : {}),
+    marks: range(7, (k) => [i - 5 - k * 3, k]).filter(([age]) => age >= 0 && age < 12).map(([age, k]) => [disc([3, 5, 6, 5, 3, 1][Math.floor(age / 2)]), [8, 42, 22, 4, 46, 14, 34][k] - age, [44, 42, 46, 34, 32, 24, 40][k] - age]),
+  })),
+  // The gold peels off from the bottom up in mid-air and flies away as sparks.
+  gold: midair(24, (i, f) => {
+    if (i < 9) return { skin: 'gold' }
+    const cut = 38 - (i - 9) * 1.9, x = f.x + (i < 29 ? (i % 4 < 2 ? 1 : -1) : 0), y = 8 + cut - Math.round(f.lift)
+    if (cut < 7) return i < 32 ? { x, fx: burst(x + 26, 8 - f.lift, i - 26) } : {}
+    return { x, deg: 0, wipe: { from: -20, to: cut, skin: 'gold' }, fx: bits([[x + 6, y, 40, 1], ...range(12, (k) => [x + 6 + ((k * 13) % 40), y - ((i * 2 + k * k * 5) % 22), k % 3 ? 1 : 2, k % 3 ? 1 : 2])], PAL.L) }
   }),
 }
 // A paper umbrella seen from above, squashed as it tips over.
@@ -410,17 +436,21 @@ const parasol = (h) => sprite(range(56, (y) => range(56, (x) => {
   if (r > 25) return '.'
   return r > 23 || r < 3 || Math.abs(r - 13) < 0.7 ? 'O' : Math.abs(r * Math.sin(a * RAD)) < 0.7 ? 'w' : 'W'
 }).join('')), SPRITE)
-const costume = (enter, skin, wear, hops = [...HOP, ...HOP, ...EXTRAS.highjump, ...HOP, ...EXTRAS.highjump]) => [...enter, ...looks([...settle, ...hops], skin, wear), ...REVERT[wear === 'ninja' ? wear : skin]]
+// `enter` is called with the old and the new look, and must change between them in the air.
+const costume = (enter, skin, wear, hops = [...HOP, ...HOP, ...EXTRAS.highjump, ...HOP, ...EXTRAS.highjump]) => [...enter([], [skin, wear]), ...looks([...settle, ...hops], skin, wear), ...REVERT[wear === 'ninja' ? wear : skin]]
 
-const dash = [...hop().slice(0, 3), ...hold(9, (i) => {
-  const at = (k) => Math.round(3 + 21 * Math.min(1, Math.max(0, k) / 4))
-  const ghosts = [3, 2, 1].map((k) => [at(i + 1 - k * 1.4) - k * 5, 'ghost' + k]).slice(Math.max(0, i - 5))
-  return { deg: i < 6 ? 10 : 0, x: at(i + 1), ghosts, fx: i < 7 ? wind(at(i + 1) - 14, i) : '', ...(i > 1 && { skin: 'purple', wear: 'band' }) }
-})]
-const drop = [...HOP.slice(0, 3), ...hold(21, (i) => {
-  if (i < 11) return i < 2 ? blinkAway[i] : { hide: true }
-  if (i < 17) return { lift: 84 - (i - 10) * 14, skin: 'green', wear: 'closed', fx: bits([12, 22, 30, 40].map((x, k) => [x + 3, -20 + ((k * 9) % 14), 1, 60 - (i - 11) * 6])) }
-  return { skin: 'green', wear: 'closed', squash: i < 20 ? 5 : 3, age: i - 17, fx: bits(ring(3, 48, 20 + (i - 17) * 6).filter(([, y]) => y < 51)) }
+// Jumps, then darts forward in mid-air and changes on the way.
+const dash = (_, [skin, wear]) => withFx(hop({ height: 18 }), (i, f) => {
+  const k = i - 9, at = (n) => f.x + Math.round(21 * Math.min(1, Math.max(0, n) / 4))
+  if (k < 0) return {}
+  const ghosts = [3, 2, 1].map((n) => [at(k + 1 - n * 1.4) - n * 5, 'ghost' + n]).slice(Math.max(0, k - 5))
+  return { deg: k < 6 ? 10 : f.deg, x: at(k + 1), ghosts, fx: k < 7 ? wind(at(k + 1) - 14, k, f.lift) : '', ...(k > 1 && { skin, wear }) }
+})
+// Jumps out of sight and falls from the sky with an umbrella.
+const drop = [...withFx(hop({ height: 22 }).slice(0, 11), (i, f) => (i < 9 ? {} : blinkAway(i - 9, f.x, f.x, f.lift))), ...hold(13, (i) => {
+  if (i < 3) return { hide: true }
+  if (i < 9) return { lift: 112 - i * 14, skin: 'green', wear: 'closed', fx: bits([12, 22, 30, 40].map((x, k) => [x + 3, -20 + ((k * 9) % 14), 1, 60 - (i - 3) * 6])) }
+  return { skin: 'green', wear: 'closed', squash: i < 12 ? 5 : 3, age: i - 9, fx: bits(ring(3, 48, 20 + (i - 9) * 6).filter(([, y]) => y < 51)) }
 })]
 const glide = hop({ air: 30, height: 20 })
 const umbrella = [HOP, glide, glide, HOP, glide, HOP].flat().map((f) => ({ ...f, skin: 'green', wear: f.lift > 5 ? 'open' : 'closed' }))
@@ -431,12 +461,12 @@ const thrower = withFx(HOP, (i, f) => (i < 8 ? {} : { stamp: [shuriken(i), f.x +
 const ballFlip = EXTRAS.frontflip.map((f, i) => (i > 7 && i < 33 ? { ...f, deg: (i % 4) * 90, face: 'smear', bare: true } : { ...f, deg: i > 5 ? 0 : f.deg }))
 const ninjaMove = costume(teleport, 'black', 'ninja', [...thrower, ...ballFlip, ...thrower, ...ballFlip, ...thrower]).map((f) => (f.bare ? { ...f, wear: undefined } : f))
 
-// A mikan drops on its head and bobs along. Then it is tossed up, and as it falls the daruma
+// A mikan drops on its head in mid-air and bobs along. Then it is tossed up, and as it falls the daruma
 // jumps to meet it: the header shoots it out of the frame.
 // `gap` is the space between the head and the fruit; `fruit` places it freely in the air.
 const TOSS = 202, HEADER = 238
 const mikan = withFx([...times(8, HOP).flat(), ...hop({ air: 30, height: 14 }), ...EXTRAS.highjump], (i, f) => {
-  if (i < 24) return i < 15 ? {} : { gap: (24 - i) * 6 }
+  if (i < 24) return i < 15 ? {} : { gap: Math.max(0, 21 - i) * 9 }
   if (i < TOSS) return { gap: i < 192 ? 6 * Math.sin(Math.PI * Math.min(1, Math.max(0, f.age - 7) / 16) ** 1.3) : 0 }
   // Heights above a head that stands on the road: 8 when it leaves, 16 when they meet.
   const u = (i - TOSS) / (HEADER - TOSS), up = i <= HEADER ? 8 + 8 * u + 96 * u * (1 - u) : 16 + 10 * (i - HEADER)
@@ -464,11 +494,11 @@ const sparkle = (i, f) => ({ fx: (f.fx ?? '') + bits([0, 1, 2].flatMap((k) => {
 const GOLD = [
   ...hop().slice(0, 4),
   // Charges up: floats, trembles, and energy rises around it.
-  ...hold(44, (i) => ({
-    x: Math.round((3 * i) / 43) + (i > 10 ? (i % 4 < 2 ? 1 : -1) : 0), lift: Math.min(9, i / 3), face: i > 8 ? 'glow' : '',
+  ...hold(52, (i) => ({
+    x: Math.round((3 * i) / 51) + (i > 10 ? (i % 4 < 2 ? 1 : -1) : 0), lift: Math.min(14, i / 3), face: i > 8 ? 'glow' : '',
     fx: bits(range(Math.min(12, 2 + Math.floor(i / 3)), (k) => [3 + ((k * 17) % 53) - 2, 46 - ((i * 3 + k * 13) % 54), 1, 4 + (k % 3) * 3]), PAL.L),
   })),
-  ...hold(9, (i) => blinkAway[i]), ...hold(3, () => ({ x: 24, skin: 'gold', fx: bits(ring(24, 34, 26)) })),
+  ...hold(9, (i) => blinkAway(i, 3, 24, 14)), ...hold(7, (i) => ({ x: 24, lift: 14 * (1 - ((i + 1) / 8) ** 2), skin: 'gold', fx: fade(i, 24, 14) })),
   ...looks(withFx([...settle, ...HOP, ...EXTRAS.frontflip, ...HOP, ...HOP, ...EXTRAS.highjump, ...HOP, ...EXTRAS.frontflip, ...HOP], sparkle), 'gold'),
   ...REVERT.gold,
   ...EXTRAS.highjump,
@@ -577,6 +607,7 @@ function mascot() {
   const cell = { x: -60, y: -27, w: 142, h: 80 }, PITCH = 240
   const slots = new Map()
   const cut = (name, move) => {
+    checkLook(name, move)
     if (move.length % SLOT) throw new Error(`${name}: ${move.length} frames is not a multiple of ${SLOT}`)
     return range(move.length / SLOT, (k) => {
       const svg = range(SLOT, (j) => draw(move[k * SLOT + j], j * PITCH)).join('')

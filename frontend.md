@@ -169,14 +169,16 @@ Urutannya dikocok saat build. Titik mulainya dipilih `random()` di CSS setiap ga
 
 Browser tanpa `random()` memakai urutan tetap dari awal, dan emas baru muncul di loop ke-10.
 
-Setelah berganti warna, daruma melompat 6 sampai 8 kali (emas 10 kali), lalu kembali merah dengan cara yang sesuai atributnya (`REVERT`):
+**Warna dan aksesori hanya boleh berubah saat daruma di udara**, baik ketika muncul maupun ketika kembali merah. Ia mendarat dengan tampilan yang sudah selesai. Aturan ini berlaku juga untuk warna dan aksesori baru, dan `pnpm build` berhenti dengan pesan error kalau dilanggar (`checkLook`).
+
+Setelah berganti warna, daruma melompat 6 kali (emas 9 kali), lalu kembali merah dengan cara yang sesuai atributnya (`REVERT`):
 
 | Warna | Cara kembali merah |
 |---|---|
 | Biru | Teleport seperti saat masuk, lalu muncul merah tanpa kacamata |
-| Pink | Menggeleng sampai warnanya luntur, kuping masuk ke kepala |
-| Ungu | Melesat keluar dari badan ungunya, hachimaki terbang |
-| Hijau | Bersembunyi di balik payung saat melompat, lalu payung hilang jadi cahaya |
+| Pink | Menggeleng di udara sampai warnanya luntur, kuping masuk ke kepala |
+| Ungu | Melesat di udara keluar dari badan ungunya, hachimaki terbang |
+| Hijau | Bersembunyi di balik payung saat melompat, lalu payung hilang jadi cahaya sebelum mendarat |
 | Ninja | Menggulung jadi bola dengan sedikit asap abu-abu |
 | Emas | Lapisan emas terkelupas dari bawah ke atas |
 
