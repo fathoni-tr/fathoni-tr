@@ -165,22 +165,26 @@ Urutannya dikocok saat build. Titik mulainya dipilih `random()` di CSS setiap ga
 | Biasa (`EXTRAS`) | 5 gerakan, 16 kali per loop | Tiap 4 sampai 5 dtk |
 | Langka (`RARE`) | Ngerem kaget, tornado, spin dash, pusing. 3 kali per loop | Sekitar tiap 30 dtk |
 | Sangat langka (`EPIC`) | Biru + kacamata, pink + kuping kucing, ungu + hachimaki, hijau + payung, hitam jadi ninja, merah + mikan. Bergiliran di 2 tempat per loop | Tiap 3 menit |
-| Emas (`GOLD`) | Mengisi daya, teleport, lalu emas | Sekali dalam 10 loop (sekitar 1 jam), pada waktu acak |
+| Emas (`GOLD`) | Mengisi daya di udara sampai emas | Sekali dalam 10 loop (sekitar 1 jam), pada waktu acak |
 
 Browser tanpa `random()` memakai urutan tetap dari awal, dan emas baru muncul di loop ke-10.
 
 **Warna dan aksesori hanya boleh berubah saat daruma di udara**, baik ketika muncul maupun ketika kembali merah. Ia mendarat dengan tampilan yang sudah selesai. Aturan ini berlaku juga untuk warna dan aksesori baru, dan `pnpm build` berhenti dengan pesan error kalau dilanggar (`checkLook`).
 
-Setelah berganti warna, daruma melompat 6 kali (emas 9 kali), lalu kembali merah dengan cara yang sesuai atributnya (`REVERT`):
+Perubahannya tidak boleh terasa dipaksa. Semuanya memakai lompatan `soar`: naik, melayang sekitar 0.8 dtk di puncak untuk berubah bertahap, lalu jatuh dengan gravitasi lompatan biasa. Perubahan selesai sebelum mulai jatuh, dan daruma mendarat di tempat biasanya. Pengecualian: hijau turun pelan dengan payungnya.
 
-| Warna | Cara kembali merah |
-|---|---|
-| Biru | Teleport seperti saat masuk, lalu muncul merah tanpa kacamata |
-| Pink | Menggeleng di udara sampai warnanya luntur, kuping masuk ke kepala |
-| Ungu | Melesat di udara keluar dari badan ungunya, hachimaki terbang |
-| Hijau | Bersembunyi di balik payung saat melompat, lalu payung hilang jadi cahaya sebelum mendarat |
-| Ninja | Menggulung jadi bola dengan sedikit asap abu-abu |
-| Emas | Lapisan emas terkelupas dari bawah ke atas |
+Tiap warna punya cara berubah sendiri. Hanya ungu yang bergeser ke kanan, yang lain berubah di tempat. Di antaranya daruma melompat 6 sampai 8 kali (emas 10 kali). Kalau transisinya dipanjangkan, tambah durasinya, jangan kurangi lompatannya. Cara kembali merah ada di `REVERT`:
+
+| Warna | Muncul | Kembali merah |
+|---|---|---|
+| Biru | Beam tegak membuka di tengah, menutupi perubahan, lalu menutup | Sama, beam merah |
+| Pink | Menggeleng, warnanya naik dan kuping tumbuh | Menggeleng, warnanya luntur dan kuping masuk ke kepala |
+| Ungu | Melesat ke kanan dan mendarat di sana, lalu kembali pelan lewat dua lompatan | Sama, keluar dari badan ungunya, hachimaki terbang |
+| Hijau | Lompat sampai keluar dari atas panel, jeda sekitar 0.8 dtk, lalu turun pelan dengan payung | Bersembunyi di balik payung, lalu payung memudar sebelum jatuh |
+| Ninja | Berputar jadi bola dengan sedikit asap abu-abu, lalu perlengkapannya muncul | Sama, keluar merah |
+| Emas | Mengisi daya, emas mengisi badan dari bawah ke atas | Lapisan emas terkelupas dari bawah ke atas |
+
+Jangan membuat badan menyempit jadi garis (terlihat seperti koin berputar), dan jangan menutup layar dengan cahaya putih.
 
 Jangan mengganti warna tiba-tiba di depan mata, dan jangan menutupi daruma dengan asap putih.
 
