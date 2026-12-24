@@ -11,7 +11,7 @@ Sumber: adegan bertitik Claude ("Happy holidays", "edwin", Clawd's Quest) untuk 
 ## 1. Lima aturan inti
 
 1. **Grid tidak pernah bergerak.** Benda "bergerak" karena titik di grid menyala dan padam. Pergeseran selalu kelipatan satu sel, tidak pernah setengah sel.
-2. **Satu benda merah per adegan.** Dua benda merah berarti tidak ada fokus. Di panel profil, benda itu adalah daruma. Pada momen langka warnanya boleh berganti, tetapi tetap hanya satu benda berwarna.
+2. **Satu benda merah per adegan.** Dua benda merah berarti tidak ada fokus. Di panel profil, benda itu adalah daruma. Pada momen langka warnanya boleh berganti, tetapi tetap hanya satu benda berwarna. Pengecualian: mini daruma, hitodama, dan portal, karena semuanya bagian dari momen itu.
 3. **Dunia = titik. Maskot = pixel solid.** Bedanya bentuk, bukan hanya warna, jadi maskot tetap terbaca oleh orang buta warna.
 4. **Ruang kosong adalah bahan.** Minimal 40% kanvas adegan tetap hitam polos.
 5. **Setiap adegan punya cerita.** Gerakannya menjelaskan karya atau orangnya. Kalau tidak bisa dijelaskan dalam satu kalimat, buang.
@@ -47,7 +47,7 @@ Hanya untuk sprite daruma, jangan dipakai di UI.
 | Alis dan kumis, pupil | `#141412`, `#000000` |
 | Hidung, mulut | `#a49a9c`, `#8f1230` |
 
-Warna langka: biru `#2f9be6`, pink `#ee66a6`, ungu `#9a62e0`, hijau `#45b873`, emas `#f6c62f`, hitam `#2a2a33`. Daftar lengkapnya di `SKINS` (`scripts/build.mjs`). Jangan memakai putih, karena menyatu dengan wajah. Hitam wajib bertepi terang `#77778a` supaya tidak hilang di latar.
+Warna langka: biru `#2f9be6`, pink `#ee66a6`, ungu `#9a62e0`, hijau `#45b873`, emas `#f6c62f`, hitam `#2a2a33`, orange `#f0801f`, putih astronot `#eceaf0` (ungu keabuan, dengan aksen merah), putih hitodama `#e0f0fb`. Daftar lengkapnya di `SKINS` (`scripts/build.mjs`). Badan putih harus bertepi lebih gelap dan wajahnya dipisahkan dengan garis (`LINED`), karena putih polos menyatu dengan wajah. Dua warna putih tidak boleh mirip: hitodama kebiruan sampai ke wajahnya (tanpa hitam dan oranye), astronot keunguan dengan aksen merah. Hitam wajib bertepi terang `#77778a` supaya tidak hilang di latar.
 
 Tidak ada gradien, glow, atau warna aksen kedua. Tema hanya gelap.
 
@@ -92,7 +92,7 @@ Daruma terus melompat maju dan selalu mendarat tegak.
 - Pixel solid 36x36, tepi tajam (`shape-rendering: crispEdges`), tanpa anti-alias.
 - Satu pixel sprite = 0.5 p, supaya lebih rapat dari titik grid dan terasa di depan.
 - Ciri wajib: badan bulat beralas datar, wajah putih, alis hitam tebal menukik ke tengah, lingkar mata emas, mulut melengkung ke bawah.
-- Tanpa tangan atau kaki. Kedua pupil terisi. Aksesori hanya pada momen langka: kacamata hitam, kuping kucing, hachimaki, payung, mikan, dan perlengkapan ninja (topeng, ikat kepala merah, katana). Kacamata selalu hitam.
+- Tanpa tangan atau kaki. Kedua pupil terisi. Aksesori hanya pada momen langka: kacamata hitam, kuping kucing, hachimaki, payung, mikan, perlengkapan ninja (topeng, ikat kepala merah, katana), helm astronot, dan ikat kepala segitiga hantu. Kacamata selalu hitam.
 - Saat berputar, sprite digambar ulang di grid pixelnya. Jangan memakai `rotate()`, tepinya akan miring.
 - Lompatannya terikat pada kecepatan jalan. Selama menyentuh tanah, daruma ikut terbawa mundur bersama jalan, jadi tidak pernah meluncur, kecuali saat spin dash atau melesat. Jangan sampai terbawa melewati x = -36, karena akan menutupi tulisan. Di udara ia mengejar jarak itu.
 - Mendarat: badan memendek dan melebar sedikit. Debu ikut bergeser dengan jalan.
@@ -164,16 +164,17 @@ Urutannya dikocok saat build. Titik mulainya dipilih `random()` di CSS setiap ga
 |---|---|---|
 | Biasa (`EXTRAS`) | 5 gerakan, 16 kali per loop | Tiap 4 sampai 5 dtk |
 | Langka (`RARE`) | Ngerem kaget, tornado, spin dash, pusing. 3 kali per loop | Sekitar tiap 30 dtk |
-| Sangat langka (`EPIC`) | Biru + kacamata, pink + kuping kucing, ungu + hachimaki, hijau + payung, hitam jadi ninja, merah + mikan. Bergiliran di 2 tempat per loop | Tiap 3 menit |
+| Sangat langka (`EPIC`) | Biru + kacamata, pink + kuping kucing, ungu + hachimaki, hijau + payung, hitam jadi ninja, merah + mikan, putih jadi astronot, orange + dua mini daruma. Bergiliran di 2 tempat per loop | Tiap 3 menit |
 | Emas (`GOLD`) | Mengisi daya di udara sampai emas | Sekali dalam 10 loop (sekitar 1 jam), pada waktu acak |
+| Hitodama (`GHOST`) | Putih kebiruan, melayang tanpa menyentuh tanah dengan dua api roh | Sama seperti emas, dengan jatah sendiri (selisih 5 loop) |
 
-Browser tanpa `random()` memakai urutan tetap dari awal, dan emas baru muncul di loop ke-10.
+Browser tanpa `random()` memakai urutan tetap dari awal, hitodama baru muncul di loop ke-5, dan emas di loop ke-10.
 
 **Warna dan aksesori hanya boleh berubah saat daruma di udara**, baik ketika muncul maupun ketika kembali merah. Ia mendarat dengan tampilan yang sudah selesai. Aturan ini berlaku juga untuk warna dan aksesori baru, dan `pnpm build` berhenti dengan pesan error kalau dilanggar (`checkLook`).
 
-Perubahannya tidak boleh terasa dipaksa. Semuanya memakai lompatan `soar`: naik, melayang sekitar 0.8 dtk di puncak untuk berubah bertahap, lalu jatuh dengan gravitasi lompatan biasa. Perubahan selesai sebelum mulai jatuh, dan daruma mendarat di tempat biasanya. Pengecualian: hijau turun pelan dengan payungnya.
+Perubahannya tidak boleh terasa dipaksa. Semuanya memakai lompatan `soar`: naik, melayang sekitar 0.8 dtk di puncak untuk berubah bertahap, lalu jatuh dengan gravitasi lompatan biasa. Perubahan selesai sebelum mulai jatuh, dan daruma mendarat di tempat biasanya. Pengecualian: hijau turun pelan dengan payungnya, dan astronot tidak melayang di puncak karena langsung tersedot vortex.
 
-Tiap warna punya cara berubah sendiri. Hanya ungu yang bergeser ke kanan, yang lain berubah di tempat. Di antaranya daruma melompat 6 sampai 8 kali (emas 10 kali). Kalau transisinya dipanjangkan, tambah durasinya, jangan kurangi lompatannya. Cara kembali merah ada di `REVERT`:
+Tiap warna punya cara berubah sendiri. Ungu dan orange bergeser ke kanan, yang lain berubah di tempat. Di antaranya daruma melompat 6 sampai 8 kali (emas 10 kali). Pengecualian: astronot 3 lompatan yang empat kali lebih lama, dan hitodama melayang terus. Kalau transisinya dipanjangkan, tambah durasinya, jangan kurangi lompatannya. Cara kembali merah ada di `REVERT`:
 
 | Warna | Muncul | Kembali merah |
 |---|---|---|
@@ -183,6 +184,9 @@ Tiap warna punya cara berubah sendiri. Hanya ungu yang bergeser ke kanan, yang l
 | Hijau | Lompat sampai keluar dari atas panel, jeda sekitar 0.8 dtk, lalu turun pelan dengan payung | Bersembunyi di balik payung, lalu payung memudar sebelum jatuh |
 | Ninja | Berputar jadi bola dengan sedikit asap abu-abu, lalu perlengkapannya muncul | Sama, keluar merah |
 | Emas | Mengisi daya, emas mengisi badan dari bawah ke atas | Lapisan emas terkelupas dari bawah ke atas |
+| Astronot | Baru lompat, langsung tersedot ke cosmic vortex kecil (inti gelap, cincin biru, cincin putih, tepi pink bergelombang halus, bukan lingkaran sempurna), lalu keluar sebagai astronot sambil jatuh pelan, tanpa jeda di udara | Sama, keluar merah dan langsung jatuh |
+| Orange | Memipih dan bergetar di udara sambil kulit merahnya rontok. Masih di udara, badannya terbuka sebentar di tengah seperti matryoshka dan dua mini (besar dan kecil) melompat keluar, lalu ia mendarat agak ke kanan | Kedua mini melesat masuk ke badan sebagai cahaya, lalu warnanya berubah merata dari orange ke merah di udara |
+| Hitodama | Api roh datang dari kanan dan merasukinya, badan berkedip pucat 2 frame | Arwah keluar dari kepala, badan memudar jadi merah, lalu jatuh |
 
 Jangan membuat badan menyempit jadi garis (terlihat seperti koin berputar), dan jangan menutup layar dengan cahaya putih.
 

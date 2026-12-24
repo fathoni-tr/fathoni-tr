@@ -18,9 +18,9 @@ Panelnya dibuat oleh [scripts/build.mjs](scripts/build.mjs) menjadi `assets/hero
 | Nama dan penjelasan | `NAME` dan `ABOUT` di bagian atas file. Samakan juga `alt` di README.md |
 | Wajah daruma | `FACE`, separuh kiri saja, sisanya dicerminkan |
 | Gerakan ekstra daruma | `EXTRAS`. Panjang tiap gerakan harus kelipatan `SLOT` frame, dimulai dengan mendarat di x = 3 |
-| Gerakan langka dan emas | `RARE`, `EPIC`, `GOLD`. Aturan panjangnya sama. Semua `EPIC` harus sama panjang dan jumlahnya kelipatan `EPIC_SPOTS`. `GOLD` harus sepanjang beberapa lompatan utuh |
+| Gerakan langka dan emas | `RARE`, `EPIC`, `GOLD`, `GHOST`. Aturan panjangnya sama. `EPIC` yang lebih pendek otomatis ditambah lompatan merah, selisihnya harus kelipatan satu lompatan, dan jumlahnya kelipatan `EPIC_SPOTS`. `GOLD` dan `GHOST` harus sepanjang beberapa lompatan utuh |
 | Warna dan aksesori langka | `SKINS` dan `WEAR`. Hanya boleh berubah di udara, build menolak yang berubah di tanah. Pakai `soar` (melayang di puncak lompatan) |
-| Seberapa langka | `RARE_CARDS`, `EPIC_SPOTS`, `GOLD_LOOPS` (lebih besar = emas lebih langka) |
+| Seberapa langka | `RARE_CARDS`, `EPIC_SPOTS`, `GOLD_LOOPS` (lebih besar = emas dan hitodama lebih langka) |
 | Urutan acak gerakan | `SHUFFLE` (angka lain = urutan lain) dan `ROUNDS`. Titik mulai diacak browser lewat `random()` |
 | Bintang, globe, bukit | `hero()` |
 
