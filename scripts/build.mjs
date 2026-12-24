@@ -385,15 +385,20 @@ const thrower = withFx(HOP, (i, f) => (i < 8 ? {} : { stamp: [shuriken(i), f.x +
 const ballFlip = EXTRAS.frontflip.map((f, i) => (i > 7 && i < 33 ? { ...f, deg: (i % 4) * 90, face: 'smear', bare: true } : { ...f, deg: i > 5 ? 0 : f.deg }))
 const ninja = costume(teleport, 'black', 'ninja', [...thrower, ...ballFlip, ...thrower, ...ballFlip, ...thrower]).map((f) => (f.bare ? { ...f, wear: undefined } : f))
 
-// A mikan drops on its head and bobs along, until a high jump heads it out of the frame.
-// `gap` is the space between the head and the fruit.
-const mikan = withFx([...times(7, HOP).flat(), ...EXTRAS.highjump, ...EXTRAS.highjump], (i, f) => {
+// A mikan drops on its head and bobs along. Then it is tossed up, and as it falls the daruma
+// jumps to meet it: the header shoots it out of the frame.
+// `gap` is the space between the head and the fruit; `fruit` places it freely in the air.
+const TOSS = 178, HEADER = 214
+const mikan = withFx([...times(7, HOP).flat(), ...hop({ air: 30, height: 14 }), ...EXTRAS.highjump], (i, f) => {
   if (i < 24) return i < 15 ? {} : { gap: (24 - i) * 6 }
-  const air = i < 168 ? 18 : 30, last = i - 204
-  // The head pushes it up for three frames, then slows down while the fruit flies on.
-  if (last > 8) return last > 15 ? {} : { gap: (last - 8) * 8 - (f.lift - EXTRAS.highjump[8].lift) }
-  const t = Math.max(0, f.age - 7) / (air - 2)
-  return { gap: last < 0 ? (air > 18 ? 3 : 6) * Math.sin(Math.PI * Math.min(1, t) ** 1.3) : 0 }
+  if (i < TOSS) return { gap: i < 168 ? 6 * Math.sin(Math.PI * Math.min(1, Math.max(0, f.age - 7) / 16) ** 1.3) : 0 }
+  // Heights above a head that stands on the road: 8 when it leaves, 16 when they meet.
+  const u = (i - TOSS) / (HEADER - TOSS), up = i <= HEADER ? 8 + 8 * u + 96 * u * (1 - u) : 16 + 10 * (i - HEADER)
+  const hit = i - HEADER, spark = 4 + hit * 4
+  return {
+    ...(up < 46 && { fruit: [24, 9 - Math.round(up)] }),
+    ...(hit >= 0 && hit < 4 && { fx: bits([[28 - spark - 5, 0, 5, 1], [29 + spark, 0, 5, 1], [28 - spark - 2, -4 - hit, 2, 2], [29 + spark, -4 - hit, 2, 2]]) }),
+  }
 })
 
 // All of these last equally long, because they take turns in the same two spots of the loop.
@@ -500,10 +505,12 @@ function mascot() {
       }
       out += put(true) + use(p.id, f.x, y, f.skin, f.mix) + put(false)
     }
+    const orange = (x, y) => use(drawing('mikan', () => ({ svg: sprite(MIKAN, { a: '#f08a1d', b: '#ffc06a', c: '#b85f0c', g: '#45b873', h: '#6b4a1e' }) })).id, x, y)
+    if (f.fruit) out += orange(...f.fruit)
     if (f.gap !== undefined) {
       // Sits on the highest pixel of the body right below it.
       const p = pose(f), x = 26 + Math.round(17 * Math.sin(f.deg * RAD)), top = p.out.findIndex((row) => row[x] !== '.')
-      out += use(drawing('mikan', () => ({ svg: sprite(MIKAN, { a: '#f08a1d', b: '#ffc06a', c: '#b85f0c', g: '#45b873', h: '#6b4a1e' }) })).id, f.x + x - 4, p.gap - Math.round(f.lift) + top - 7 - Math.round(f.gap))
+      out += orange(f.x + x - 4, p.gap - Math.round(f.lift) + top - 7 - Math.round(f.gap))
     }
     if (f.age < 14) out += stamp(puff(f.age), f.at)
     if (f.stamp) out += stamp(...f.stamp)
