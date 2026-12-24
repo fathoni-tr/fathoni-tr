@@ -18,7 +18,10 @@ Panelnya dibuat oleh [scripts/build.mjs](scripts/build.mjs) menjadi `assets/hero
 | Nama dan penjelasan | `NAME` dan `ABOUT` di bagian atas file. Samakan juga `alt` di README.md |
 | Wajah daruma | `FACE`, separuh kiri saja, sisanya dicerminkan |
 | Gerakan ekstra daruma | `EXTRAS`. Panjang tiap gerakan harus kelipatan `SLOT` frame, dimulai dengan mendarat di x = 3 |
-| Urutan acak gerakan | `SHUFFLE` (angka lain = urutan lain) dan `ROUNDS` |
+| Gerakan langka dan emas | `RARE`, `EPIC`, `GOLD`. Aturan panjangnya sama. Semua `EPIC` harus sama panjang dan jumlahnya kelipatan `EPIC_SPOTS`. `GOLD` harus sepanjang beberapa lompatan utuh |
+| Warna dan aksesori langka | `SKINS` dan `WEAR` |
+| Seberapa langka | `RARE_CARDS`, `EPIC_SPOTS`, `GOLD_LOOPS` (lebih besar = emas lebih langka) |
+| Urutan acak gerakan | `SHUFFLE` (angka lain = urutan lain) dan `ROUNDS`. Titik mulai diacak browser lewat `random()` |
 | Bintang, globe, bukit | `hero()` |
 
 ```sh

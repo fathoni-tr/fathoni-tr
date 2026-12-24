@@ -11,7 +11,7 @@ Sumber: adegan bertitik Claude ("Happy holidays", "edwin", Clawd's Quest) untuk 
 ## 1. Lima aturan inti
 
 1. **Grid tidak pernah bergerak.** Benda "bergerak" karena titik di grid menyala dan padam. Pergeseran selalu kelipatan satu sel, tidak pernah setengah sel.
-2. **Satu benda merah per adegan.** Dua benda merah berarti tidak ada fokus. Di panel profil, benda itu adalah daruma.
+2. **Satu benda merah per adegan.** Dua benda merah berarti tidak ada fokus. Di panel profil, benda itu adalah daruma. Pada momen langka warnanya boleh berganti, tetapi tetap hanya satu benda berwarna.
 3. **Dunia = titik. Maskot = pixel solid.** Bedanya bentuk, bukan hanya warna, jadi maskot tetap terbaca oleh orang buta warna.
 4. **Ruang kosong adalah bahan.** Minimal 40% kanvas adegan tetap hitam polos.
 5. **Setiap adegan punya cerita.** Gerakannya menjelaskan karya atau orangnya. Kalau tidak bisa dijelaskan dalam satu kalimat, buang.
@@ -47,6 +47,8 @@ Hanya untuk sprite daruma, jangan dipakai di UI.
 | Alis dan kumis, pupil | `#141412`, `#000000` |
 | Hidung, mulut | `#a49a9c`, `#8f1230` |
 
+Warna langka: biru `#2f9be6`, pink `#ee66a6`, ungu `#9a62e0`, hijau `#45b873`, emas `#f6c62f`, hitam `#2a2a33`. Daftar lengkapnya di `SKINS` (`scripts/build.mjs`). Jangan memakai putih, karena menyatu dengan wajah. Hitam wajib bertepi terang `#77778a` supaya tidak hilang di latar.
+
 Tidak ada gradien, glow, atau warna aksen kedua. Tema hanya gelap.
 
 ---
@@ -75,7 +77,7 @@ Tidak ada ukuran di antaranya, dan tidak memakai opacity untuk membuat abu-abu l
 
 ### Cahaya
 
-Cahaya selalu datang dari **kiri atas**. Lereng kiri memakai titik besar, lereng kanan titik kecil. Tepi globe kiri besar, kanan kecil.
+Cahaya selalu datang dari **kiri atas**. Lereng kiri memakai titik besar, lereng kanan titik kecil. Tepi globe kiri besar, kanan kecil. Bayangan daruma selalu di kanan bawah, juga saat badannya miring atau berguling.
 
 ### Kedalaman
 
@@ -90,9 +92,9 @@ Daruma terus melompat maju dan selalu mendarat tegak.
 - Pixel solid 36x36, tepi tajam (`shape-rendering: crispEdges`), tanpa anti-alias.
 - Satu pixel sprite = 0.5 p, supaya lebih rapat dari titik grid dan terasa di depan.
 - Ciri wajib: badan bulat beralas datar, wajah putih, alis hitam tebal menukik ke tengah, lingkar mata emas, mulut melengkung ke bawah.
-- Tanpa tangan, kaki, atau aksesori. Kedua pupil terisi.
+- Tanpa tangan atau kaki. Kedua pupil terisi. Aksesori hanya pada momen langka: kacamata hitam, kuping kucing, hachimaki, payung, mikan, dan perlengkapan ninja (topeng, ikat kepala merah, katana). Kacamata selalu hitam.
 - Saat berputar, sprite digambar ulang di grid pixelnya. Jangan memakai `rotate()`, tepinya akan miring.
-- Lompatannya terikat pada kecepatan jalan. Selama menyentuh tanah, daruma ikut terbawa mundur bersama jalan, jadi tidak pernah meluncur. Di udara ia mengejar jarak itu.
+- Lompatannya terikat pada kecepatan jalan. Selama menyentuh tanah, daruma ikut terbawa mundur bersama jalan, jadi tidak pernah meluncur, kecuali saat spin dash atau melesat. Jangan sampai terbawa melewati x = -36, karena akan menutupi tulisan. Di udara ia mengejar jarak itu.
 - Mendarat: badan memendek dan melebar sedikit. Debu ikut bergeser dengan jalan.
 
 ---
@@ -150,9 +152,26 @@ Urutan halaman portofolio: Hero, Proyek, Tentang, Kontak. Setiap proyek mendapat
 | Terasering | 0.24 dtk per sel |
 | Jalan | 0.06 dtk per sel (`STEP`). Barisnya harus punya celah dan rumput, baris seragam terlihat diam |
 | Bintang berkedip | 0.25 dtk per frame, loop 10 dtk |
-| Daruma | 0.03 dtk per frame, satu lompatan 0.72 dtk = 12 sel jalan. Setiap 1 sampai 4 lompatan diselingi satu gerakan ekstra: salto depan, menoleh ke belakang, lompat tinggi, berhenti lalu mengejar, atau berguling maju. Semua putaran searah dengan jalannya (ke depan). Urutannya diacak saat build, loop sekitar 51 dtk |
+| Daruma | 0.03 dtk per frame, satu lompatan 0.72 dtk = 12 sel jalan. Setiap 1 sampai 4 lompatan diselingi satu gerakan ekstra: salto depan, menoleh ke belakang, lompat tinggi, berhenti lalu mengejar, atau berguling maju. Semua putaran searah dengan jalannya (ke depan). Loop sekitar 6 menit |
 | Adegan proyek | 0.1 sampai 0.125 dtk per frame, loop 5 sampai 16 dtk |
 | UI (hover, fokus) | 160 ms, `cubic-bezier(0.2, 0, 0, 1)`, hanya `opacity` dan `transform` |
+
+### Kelangkaan gerakan daruma
+
+Urutannya dikocok saat build. Titik mulainya dipilih `random()` di CSS setiap gambar dimuat, jadi tiap refresh berbeda tanpa skrip dan tanpa server.
+
+| Tingkat | Isi | Muncul |
+|---|---|---|
+| Biasa (`EXTRAS`) | 5 gerakan, 16 kali per loop | Tiap 4 sampai 5 dtk |
+| Langka (`RARE`) | Ngerem kaget, tornado, spin dash, pusing. 3 kali per loop | Sekitar tiap 30 dtk |
+| Sangat langka (`EPIC`) | Biru + kacamata, pink + kuping kucing, ungu + hachimaki, hijau + payung, hitam jadi ninja, merah + mikan. Bergiliran di 2 tempat per loop | Tiap 3 menit |
+| Emas (`GOLD`) | Mengisi daya, teleport, lalu emas | Sekali dalam 10 loop (sekitar 1 jam), pada waktu acak |
+
+Browser tanpa `random()` memakai urutan tetap dari awal, dan emas baru muncul di loop ke-10.
+
+Setelah berganti warna, daruma melompat 6 sampai 8 kali, lalu berputar dua kali sambil warnanya beralih bertahap ke merah. Jangan mengganti warna dalam satu frame, dan jangan menutupinya dengan asap.
+
+### Aturan umum
 
 - **Loop tanpa sambungan.** Frame terakhir harus mengalir ke frame pertama. Ubin latar diulang persis selebar kanvas.
 - Beri jeda. Adegan proyek diam sebentar pada momen pentingnya.
@@ -206,7 +225,7 @@ Jangan membuat satu elemen DOM per titik. Di SVG, satu baris titik adalah satu g
 
 ### Batas
 
-- Maksimal 400 KB untuk panel README, 100 KB untuk adegan kecil.
+- Maksimal 700 KB untuk panel README, 100 KB untuk adegan kecil.
 - Semua teks di dalam gambar juga ada di `alt`.
 - Tidak ada font luar di dalam SVG. Pakai outline.
 
@@ -214,7 +233,7 @@ Jangan membuat satu elemen DOM per titik. Di SVG, satu baris titik adalah satu g
 
 ## 10. Pemeriksaan sebelum selesai
 
-- [ ] Tepat satu benda merah
+- [ ] Tepat satu benda berwarna, dan merah di luar momen langka
 - [ ] Semua titik berada di grid, di setiap frame
 - [ ] Cahaya dari kiri atas
 - [ ] Sambungan loop tidak terlihat
