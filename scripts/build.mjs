@@ -271,7 +271,7 @@ const PAUSE = [
 // Each of the 30 poses lasts two frames and changes together with the road.
 const GIRTH = 113, ROLLING = 60
 const ROLL = [
-  [-6, 3], [-4, 5], [0, 5], [0, 3], ...times(12, [0, 0]), [0, 3], [0, 5], [0, 5], [4, 5], [8, 3], [10, 0],
+  [-6, 3], [-4, 5], [0, 5], [0, 3], ...times(10, [0, 0]), ...times(3, [0, 0, 'blink']), ...times(11, [0, 0]), [0, 3], [0, 5], [0, 5], [4, 5], [8, 3], [10, 0],
   ...range(ROLLING, (i) => Math.floor(i / 2) + 1).map((n) => [n * 12, 0, '', (GIRTH * n) / 30]),
   ...[...times(2, [12, 0]), ...times(3, [0, 0]), ...times(2, [0, 5]), [4, 5], [8, 1], [10, 0]].map(([d, s]) => [d, s, '', GIRTH]),
 ]
@@ -323,8 +323,8 @@ const RARE = {
   // Hops ahead, freezes on landing, and stares while the road carries it back.
   // Nothing may drift past x = -36, or it would cover the words.
   skid: [
-    ...hop({ air: 30, height: 18, to: 34 }),
-    ...withFx(hop({ from: 34, ground: [[-6, 3], [0, 5], ...range(44, (i) => [0, 0, i > 25 && i < 29 ? 'blink' : 'wide']), [0, 5], [10, 0]], air: 24, height: 18 }),
+    ...hop({ air: 30, height: 18, to: 22 }),
+    ...withFx(hop({ from: 22, ground: [[-6, 3], [0, 5], ...range(44, (i) => [0, 0, i > 25 && i < 29 ? 'blink' : 'wide']), [0, 5], [10, 0]], air: 24, height: 18 }),
       (i, f) => (i > 1 && i < 46 ? { stamp: [bits([[25, 0, 3, 8], [25, 10, 3, 3]]), f.x, i < 4 ? 3 : i < 6 ? 1 : 0] } : {})),
   ],
   // Spins around its upright axis, wrapped in streaks of wind.
@@ -347,8 +347,8 @@ const RARE = {
   ],
   // Spins forward, then sits dazed with crosses for eyes while the road carries it back.
   dizzy: [
-    ...hop({ air: 30, height: 18, yaw: [0, 720], to: 35 }),
-    ...withFx(hop({ from: 35, ground: [[-6, 3], [0, 5], ...times(52, [0, 0, 'dizzy']), [0, 5], [10, 0]], air: 28, height: 18 }), (i, f) => (i > 1 && i < 54
+    ...hop({ air: 30, height: 18, yaw: [0, 720], to: 22 }),
+    ...withFx(hop({ from: 22, ground: [[-6, 3], [0, 5], ...times(44, [0, 0, 'dizzy']), [0, 5], [10, 0]], air: 24, height: 18 }), (i, f) => (i > 1 && i < 46
       ? { fx: bits([0, 1, 2].flatMap((k) => star(Math.round(f.x + 26 + 15 * Math.cos(i * 0.2 + k * 2.1)), Math.round(10 + 3 * Math.sin(i * 0.2 + k * 2.1)))), PAL.L) } : {})),
   ],
 }
